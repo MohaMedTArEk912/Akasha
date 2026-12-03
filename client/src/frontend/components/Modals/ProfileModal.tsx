@@ -5,6 +5,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { useToast } from '../../context/ToastContext';
 import { useApi } from '../../hooks/useApi';
 import { PIXEL_CHARACTERS, PixelSpritePreview } from '../ui/PixelCanvas/pixelSprites';
+import { UserAvatarPreview } from '../ui/PixelCanvas/UserAvatarPreview';
 import { Check, GitBranch, LogOut, PlugZap, UserCheck } from 'lucide-react';
 
 interface ProfileModalProps {
@@ -84,8 +85,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl pixel-surface animate-pixel-enter">
           <div className="flex items-center gap-3.5">
             <div className="w-14 h-14 rounded-xl bg-[#e4e4de] dark:bg-[#08080a] border-2 border-[#18181b] dark:border-white/15 flex items-center justify-center shrink-0">
-              <PixelSpritePreview
-                characterId={avatarId}
+              <UserAvatarPreview
+                avatarId={avatarId}
+                customAvatar={userProfile.customAvatar}
                 size={42}
                 isLightTheme={isPixelWhite}
                 animated

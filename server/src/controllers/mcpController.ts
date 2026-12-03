@@ -569,9 +569,169 @@ function buildDeterministicMcpPlan(
   return { calls };
 }
 
+interface SanitizedUserProfile {
+  displayName: string;
+  nickname: string;
+  handle: string;
+  role: string;
+  location: string;
+  skills: string[];
+  interests: string;
+  bio: string;
+  chatTone: 'playful-rpg' | 'friendly' | 'mentor' | 'concise';
+  favoriteTopics: string;
+}
+
+type AgentEmotion = 'greeting' | 'happy' | 'proud' | 'excited' | 'thinking' | 'alert';
+
+function sanitizeUserProfile(raw: any): SanitizedUserProfile {
+  const cleanStr = (val: unknown, fallback = '', max = 280) =>
+    typeof val === 'string' ? val.trim().slice(0, max) || fallback : fallback;
+  const toneRaw = typeof raw?.chatTone === 'string' ? raw.chatTone : 'playful-rpg';
+  const chatTone =
+    toneRaw === 'friendly' || toneRaw === 'mentor' || toneRaw === 'concise'
+      ? toneRaw
+      : 'playful-rpg';
+  const skills = Array.isArray(raw?.skills)
+    ? raw.skills
+        .filter((s: unknown): s is string => typeof s === 'string' && s.trim().length > 0)
+        .map((s: string) => s.trim().slice(0, 40))
+        .slice(0, 20)
+    : [];
+
+  return {
+    displayName: cleanStr(raw?.displayName, 'Akasha Builder', 80),
+    nickname: cleanStr(raw?.nickname, '', 60),
+    handle: cleanStr(raw?.handle, '@builder', 60),
+    role: cleanStr(raw?.role, 'Full-Stack Architect', 80),
+    location: cleanStr(raw?.location, '', 80),
+    skills,
+    interests: cleanStr(raw?.interests, '', 240),
+    bio: cleanStr(raw?.bio, '', 400),
+    chatTone,
+    favoriteTopics: cleanStr(raw?.favoriteTopics, '', 320),
+  };
+}
+
+function getCallName(profile: SanitizedUserProfile): string {
+  if (profile.nickname) return profile.nickname;
+  return profile.displayName.split(/\s+/)[0] || 'Builder';
+}
+
+function isPersonalChatPrompt(message: string): boolean {
+  const lower = message.trim().toLowerCase();
+  if (!lower) return false;
+  const hasWorkspaceDirective =
+    /\b(model|models|api|apis|endpoint|endpoints|route|routes|page|pages|diagram|erd|workflow|use\s*case|product|project|projects|ping|mcp|compile|build|export|upsert|delete|generate|architecture|synthesize)\b/i.test(
+      lower
+    );
+  if (hasWorkspaceDirective) return false;
+
+  return (
+    /^(hi+|hello+|hey+|yo+|sup+|hola|greetings|good\s+(morning|afternoon|evening)|how\s+are\s+you|how's\s+it\s+going|what'?s\s+up|how\s+do\s+you\s+do)\b/i.test(
+      lower
+    ) ||
+    /(who\s+am\s+i|do\s+you\s+know(\s+who)?\s+(i\s+am|me)|what\s+do\s+you\s+know\s+about\s+me|tell\s+me\s+about\s+(me|myself)|my\s+(profile|skills?|bio|role|nickname|interests?|info)|remember\s+me)/i.test(
+      lower
+    ) ||
+    /^(thanks|thank\s+you|nice|cool|awesome|lol|haha|let'?s\s+chat|let'?s\s+talk|talk\s+with\s+me|let'?s\s+plan)\b/i.test(
+      lower
+    )
+  );
+}
+
+function buildPersonalConversationReply(
+  message: string,
+  profile: SanitizedUserProfile,
+  contextSnapshot: any
+): { reply: string; emotion: AgentEmotion } {
+  const lower = message.trim().toLowerCase();
+  const callName = getCallName(profile);
+  const skillsText = profile.skills.length > 0 ? profile.skills.join(', ') : 'full-stack crafting';
+  const locPart = profile.location ? ` based in **${profile.location}**` : '';
+  const projectNote =
+    contextSnapshot?.name && contextSnapshot.name !== 'Workspace'
+      ? `\n\nActive quest: **${contextSnapshot.name}** (${(contextSnapshot.models || []).length} models, ${(contextSnapshot.apis || []).length} APIs, ${(contextSnapshot.pages || []).length} pages).`
+      : '';
+
+  const isIdentityQuery =
+    /(who\s+am\s+i|do\s+you\s+know|what\s+do\s+you\s+know|about\s+(me|myself)|my\s+(profile|skills?|bio|role|nickname|interests?|info)|remember\s+me)/i.test(
+      lower
+    );
+
+  if (isIdentityQuery) {
+    const details: string[] = [
+      `- **Hero / Name**: **${profile.displayName}** (${profile.handle})${profile.nickname ? ` — also known as **${profile.nickname}**` : ''}`,
+      `- **Class / Role**: **${profile.role}**${locPart}`,
+      `- **Equipped Skills**: ${skillsText}`,
+    ];
+    if (profile.interests) details.push(`- **Interests & Quests**: ${profile.interests}`);
+    if (profile.bio) details.push(`- **Lore / Bio**: ${profile.bio}`);
+    if (profile.favoriteTopics) details.push(`- **Party Memory Notes**: ${profile.favoriteTopics}`);
+
+    if (profile.chatTone === 'playful-rpg') {
+      return {
+        emotion: 'proud',
+        reply: `Of course I know you, **${callName}**! Here's what's saved in our party grimoire:\n\n${details.join('\n')}${projectNote}\n\nWhat should we build next together?`,
+      };
+    }
+    if (profile.chatTone === 'mentor') {
+      return {
+        emotion: 'proud',
+        reply: `I have your builder profile loaded, **${callName}**:\n\n${details.join('\n')}${projectNote}\n\nLet me know which architecture milestone you'd like to tackle.`,
+      };
+    }
+    if (profile.chatTone === 'concise') {
+      return {
+        emotion: 'proud',
+        reply: `**${profile.displayName}** (${callName}) · ${profile.role} · Skills: ${skillsText}.${projectNote}`,
+      };
+    }
+    return {
+      emotion: 'happy',
+      reply: `Yep, I remember you, **${callName}**!\n\n${details.join('\n')}${projectNote}`,
+    };
+  }
+
+  if (/^(thanks|thank\s+you|nice|cool|awesome)/i.test(lower)) {
+    return {
+      emotion: 'happy',
+      reply:
+        profile.chatTone === 'playful-rpg'
+          ? `Anytime, **${callName}**! +10 Party XP — ping me whenever you want to craft models, UI, or talk shop!`
+          : `You're welcome, **${callName}**! Happy to help whenever you're ready.`,
+    };
+  }
+
+  if (profile.chatTone === 'playful-rpg') {
+    return {
+      emotion: 'greeting',
+      reply: `Hey **${callName}**! Ready at the arcade console with your **${profile.role}** stats and **${skillsText}** equipped.${profile.interests ? ` Always down to jam on *${profile.interests}*.` : ''}${projectNote}\n\nWant to chat, ask *"Do you know who I am?"*, or fire an MCP command?`,
+    };
+  }
+  if (profile.chatTone === 'mentor') {
+    return {
+      emotion: 'greeting',
+      reply: `Hello **${callName}**. Good to collaborate with a **${profile.role}** specializing in **${skillsText}**.${projectNote}\n\nHow can we move your work forward today?`,
+    };
+  }
+  if (profile.chatTone === 'concise') {
+    return {
+      emotion: 'greeting',
+      reply: `Online, **${callName}** (${profile.role}).${projectNote} Ask a question or run an MCP command.`,
+    };
+  }
+  return {
+    emotion: 'greeting',
+    reply: `Hey **${callName}**! Good to chat with you${profile.location ? ` over in ${profile.location}` : ''}. I've got your **${skillsText}** toolkit in mind.${projectNote}`,
+  };
+}
+
 export async function agentChat(req: Request, res: Response) {
   const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
   const projectId = sanitizeProjectId(req.body?.projectId);
+  const userProfile = sanitizeUserProfile(req.body?.userProfile);
+  const callName = getCallName(userProfile);
 
   if (!message) {
     res.status(400).json({ error: 'message is required' });
@@ -590,6 +750,17 @@ export async function agentChat(req: Request, res: Response) {
           arguments: { projectId },
         });
         contextSnapshot = parseMcpToolText(ctxRaw);
+      }
+
+      if (isPersonalChatPrompt(message)) {
+        const personal = buildPersonalConversationReply(message, userProfile, contextSnapshot);
+        return {
+          reply: personal.reply,
+          toolCalls: [],
+          mutated: false,
+          toolsAvailable,
+          emotion: personal.emotion,
+        };
       }
 
       const plan = buildDeterministicMcpPlan(message, projectId, contextSnapshot);
@@ -639,18 +810,31 @@ export async function agentChat(req: Request, res: Response) {
         }
       }
 
-      // Build clear, factual response from actual executed MCP tool outputs
+      // Build clear, factual & personalized response from actual executed MCP tool outputs
       const okCalls = executed.filter((c) => c.status === 'ok');
       const errCalls = executed.filter((c) => c.status === 'error');
+      const builtProduct = okCalls.some((c) => c.tool === 'build_real_product');
 
       let reply = '';
+      let emotion: AgentEmotion = builtProduct
+        ? 'excited'
+        : mutated
+        ? 'proud'
+        : okCalls.length > 0
+        ? 'thinking'
+        : 'alert';
+
       if (executed.length === 1 && executed[0]?.tool === 'get_project_context' && contextSnapshot) {
         const mCount = (contextSnapshot.models || []).length;
         const aCount = (contextSnapshot.apis || []).length;
         const pCount = (contextSnapshot.pages || []).length;
         const uCount = (contextSnapshot.useCases || []).length;
+        const intro =
+          userProfile.chatTone === 'playful-rpg'
+            ? `Scanned the quest map for **${callName}** (${userProfile.role}) — **${contextSnapshot.name || 'your project'}** via \`get_project_context\`:`
+            : `Hey **${callName}** — inspected **${contextSnapshot.name || 'your project'}** via \`get_project_context\`:`;
         reply =
-          `**MCP Agent inspected ${contextSnapshot.name || 'your project'}** via \`get_project_context\`:\n\n` +
+          `${intro}\n\n` +
           `- **${mCount}** Data Model(s), **${aCount}** REST API(s), **${pCount}** Page(s), **${uCount}** Workflow(s)\n\n` +
           `Try asking me directly:\n` +
           `- *"Add a Product model with name, price, stock and CRUD APIs"*\n` +
@@ -678,12 +862,19 @@ export async function agentChat(req: Request, res: Response) {
           }
           return `- **${c.tool}** completed`;
         });
-        reply = `Executed **${okCalls.length} MCP tool${okCalls.length > 1 ? 's' : ''}**:\n\n${lines.join('\n')}`;
+        const prefix =
+          userProfile.chatTone === 'playful-rpg'
+            ? `Quest complete, **${callName}**! Executed **${okCalls.length} MCP tool${okCalls.length > 1 ? 's' : ''}**:`
+            : userProfile.chatTone === 'concise'
+            ? `Done (${callName}) — **${okCalls.length} MCP tool${okCalls.length > 1 ? 's' : ''}**:`
+            : `Nice work, **${callName}**! Executed **${okCalls.length} MCP tool${okCalls.length > 1 ? 's' : ''}**:`;
+        reply = `${prefix}\n\n${lines.join('\n')}`;
         if (errCalls.length > 0) {
           reply += `\n\nWarnings: ${errCalls.map((e) => `${e.tool}: ${e.error}`).join('; ')}`;
         }
       } else {
-        reply = `MCP tool execution encountered an error: ${errCalls.map((e) => e.error).join('; ')}`;
+        emotion = 'alert';
+        reply = `Heads up **${callName}**, MCP tool execution hit an error: ${errCalls.map((e) => e.error).join('; ')}`;
       }
 
       return {
@@ -692,6 +883,7 @@ export async function agentChat(req: Request, res: Response) {
         mutated,
         previewUrl,
         toolsAvailable,
+        emotion,
       };
     });
 

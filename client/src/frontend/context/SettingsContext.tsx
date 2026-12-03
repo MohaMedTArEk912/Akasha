@@ -32,12 +32,37 @@ export interface PixelBuddySettings {
   showGradientTrack: boolean;
 }
 
+export type ChatTone = 'playful-rpg' | 'friendly' | 'mentor' | 'concise';
+
+export interface CustomPixelAvatar {
+  size: 12;
+  /** 144 entries (12x12 row-major): '' for transparent or '#rrggbb' */
+  pixels: string[];
+  /** Optional builder recipe metadata for easy re-editing */
+  recipe?: {
+    base: string;
+    hat: string;
+    visor: string;
+    primaryColor: string;
+    accentColor: string;
+    skinColor: string;
+    eyeColor: string;
+  };
+}
+
 export interface UserProfileSettings {
   displayName: string;
+  nickname: string;
   handle: string;
   role: string;
+  location: string;
+  skills: string[];
+  interests: string;
   bio: string;
+  chatTone: ChatTone;
+  favoriteTopics: string;
   avatarId: PixelCharacterId;
+  customAvatar?: CustomPixelAvatar | null;
 }
 
 export type McpConnectionMode = 'builtin' | 'http';
@@ -117,10 +142,17 @@ const DEFAULT_PIXEL_BUDDY: PixelBuddySettings = {
 
 const DEFAULT_USER_PROFILE: UserProfileSettings = {
   displayName: 'Akasha Builder',
+  nickname: '',
   handle: '@builder',
   role: 'Full-Stack Architect',
+  location: '',
+  skills: ['React', 'TypeScript', 'Node.js'],
+  interests: 'Building creative apps & 8-bit tools',
   bio: 'Building software systems in Akasha Pixel Studio.',
+  chatTone: 'playful-rpg',
+  favoriteTopics: '',
   avatarId: 'bot',
+  customAvatar: null,
 };
 
 const DEFAULT_MCP_CONFIG: McpConfigSettings = {

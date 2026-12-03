@@ -8,12 +8,14 @@ import { setActivePage, refreshCurrentProject } from "../../../stores/projectSto
 import { useToast } from "../../../context/ToastContext";
 import { useSettings } from "../../../context/SettingsContext";
 import { useTheme } from "../../../context/ThemeContext";
-import { PixelSpritePreview } from "../../ui/PixelCanvas/pixelSprites";
+import { PixelSpritePreview, getPixelCharacter } from "../../ui/PixelCanvas/pixelSprites";
+import { UserAvatarPreview } from "../../ui/PixelCanvas/UserAvatarPreview";
 import type { ChatDockMode } from "./McpAgentDock";
 import {
     Archive,
     CheckCircle2,
     Download,
+    Gamepad2,
     Hammer,
     Maximize2,
     Minimize2,
@@ -207,12 +209,24 @@ interface BotChatProps {
     onClearInitialPrompt?: () => void;
 }
 
+type AgentEmotion = "greeting" | "happy" | "proud" | "excited" | "thinking" | "alert";
+
+const EMOTION_BADGE: Record<AgentEmotion, { symbol: string; label: string; cls: string }> = {
+    greeting: { symbol: "👋", label: "HELLO", cls: "bg-cyan-500/15 text-cyan-800 dark:text-cyan-300 border-cyan-600/40" },
+    happy: { symbol: "♥", label: "HAPPY", cls: "bg-pink-500/15 text-pink-800 dark:text-pink-300 border-pink-600/40" },
+    proud: { symbol: "★", label: "SYNCED", cls: "bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-600/40" },
+    excited: { symbol: "⚡", label: "QUEST!", cls: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-600/40" },
+    thinking: { symbol: "</>", label: "SCAN", cls: "bg-indigo-500/15 text-indigo-800 dark:text-indigo-300 border-indigo-600/40" },
+    alert: { symbol: "!", label: "ALERT", cls: "bg-rose-500/15 text-rose-800 dark:text-rose-300 border-rose-600/40" },
+};
+
 interface ChatMessage {
     role: "user" | "ai";
     content: string;
     structured?: StructuredAiResponse;
     toolCalls?: McpToolExecution[];
     previewUrl?: string | null;
+    emotion?: AgentEmotion;
 }
 
 interface AgentProfile {
@@ -373,8 +387,14 @@ const BotChat: React.FC<BotChatProps> = ({
 }) => {
     const { project, activePage } = useProjectStore();
     const toast = useToast();
-    const { isPixelWhite } = useTheme();
-    const { pixelBuddy, mcpStatus, testMcpConnection } = useSettings();
+    const { isPixelWhite, pixelSkin } = useTheme();
+    const { pixelBuddy, userProfile, mcpStatus, testMcpConnection } = useSettings();
+
+    const callName =
+        userProfile.nickname?.trim() ||
+        userProfile.displayName?.trim().split(/\s+/)[0] ||
+        "Builder";
+    const botCharMeta = getPixelCharacter(pixelBuddy.character);
 
     const [currentContext, setCurrentContext] = useState(() => {
         if (initialContext) return PAGE_TO_CONTEXT[initialContext] || initialContext;
@@ -395,6 +415,10 @@ const BotChat: React.FC<BotChatProps> = ({
     const [newAgentName, setNewAgentName] = useState("");
     const [newAgentFocus, setNewAgentFocus] = useState("");
     const [isTyping, setIsTyping] = useState(false);
+    const [rpgStageOpen, setRpgStageOpen] = useState(true);
+    const [latestAiIdx, setLatestAiIdx] = useState<number | null>(null);
+    const [revealedChars, setRevealedChars] = useState<number>(Infinity);
+    const [lastSpeaker, setLastSpeaker] = useState<"user" | "ai">("ai");
     const [copyFeedback, setCopyFeedback] = useState<Record<number, string>>({});
 
     const chatEndRef = useRef<HTMLDivElement>(null);
@@ -491,15 +515,22 @@ const BotChat: React.FC<BotChatProps> = ({
 
     const dynamicQuickPrompts = useMemo(() => {
         const base = QUICK_PROMPTS[currentContext] || QUICK_PROMPTS.global || [];
+        const personal = ["Do you know who I am?", "Hey! Let's plan something cool"];
         if (project?.name) {
-            return [`Build full architecture & product for ${project.name}`, ...base.slice(0, 3)];
+            return [
+                ...personal,
+                `Build full architecture & product for ${project.name}`,
+                ...base.slice(0, 1),
+            ];
         }
-        return base;
+        return [...personal, ...base.slice(0, 2)];
     }, [currentContext, project?.name]);
 
     const storageScope = projectId || "global_landing";
 
     useEffect(() => {
+        setLatestAiIdx(null);
+        setRevealedChars(Infinity);
         const key = `akasha_mcp_history_${storageScope}_${activeAgentId}`;
         const saved = localStorage.getItem(key);
         if (saved) {
@@ -512,6 +543,35 @@ const BotChat: React.FC<BotChatProps> = ({
             setMessages([]);
         }
     }, [storageScope, activeAgentId, setMessages]);
+
+    // 8-bit RPG Typewriter reveal for newly received Bot replies
+    useEffect(() => {
+        if (latestAiIdx === null) return;
+        const msg = messages[latestAiIdx];
+        if (!msg || msg.role !== "ai") return;
+        const targetLen = msg.content.trim().length;
+        if (revealedChars >= targetLen) return;
+
+        const timer = window.setTimeout(() => {
+            setRevealedChars((c) => Math.min(targetLen, c + 6));
+        }, 18);
+        return () => window.clearTimeout(timer);
+    }, [latestAiIdx, revealedChars, messages]);
+
+    const latestAiMsg = latestAiIdx !== null ? messages[latestAiIdx] : null;
+    const isRevealingAi = Boolean(
+        latestAiIdx !== null &&
+            latestAiMsg?.role === "ai" &&
+            revealedChars < latestAiMsg.content.trim().length
+    );
+    const latestEmotion: AgentEmotion | undefined = useMemo(() => {
+        for (let i = messages.length - 1; i >= 0; i--) {
+            if (messages[i]?.role === "ai" && messages[i]?.emotion) {
+                return messages[i]!.emotion;
+            }
+        }
+        return undefined;
+    }, [messages]);
 
     useEffect(() => {
         if (messages.length === 0) return;
@@ -540,6 +600,7 @@ const BotChat: React.FC<BotChatProps> = ({
             const userMsg = rawMessage.trim();
             if (!userMsg || isTyping) return;
             const lower = userMsg.toLowerCase();
+            setLastSpeaker("user");
 
             // Quick navigation shortcuts
             if (projectId && /^(go to|open|show|switch to)\s+(data|database|models?|apis?|endpoints?)/i.test(lower)) {
@@ -583,6 +644,7 @@ const BotChat: React.FC<BotChatProps> = ({
                 return;
             }
 
+            const newAiIndex = messages.length + 1;
             setMessages((prev) => [...prev, { role: "user", content: userMsg }]);
             setInput("");
             setIsTyping(true);
@@ -595,6 +657,18 @@ const BotChat: React.FC<BotChatProps> = ({
                         projectId,
                         message: userMsg,
                         context: currentContext,
+                        userProfile: {
+                            displayName: userProfile.displayName,
+                            nickname: userProfile.nickname,
+                            handle: userProfile.handle,
+                            role: userProfile.role,
+                            location: userProfile.location,
+                            skills: userProfile.skills,
+                            interests: userProfile.interests,
+                            bio: userProfile.bio,
+                            chatTone: userProfile.chatTone,
+                            favoriteTopics: userProfile.favoriteTopics,
+                        },
                     }),
                 });
 
@@ -610,9 +684,13 @@ const BotChat: React.FC<BotChatProps> = ({
                     structured: data.structured,
                     toolCalls,
                     previewUrl: data.previewUrl || null,
+                    emotion: data.emotion,
                 };
 
                 setMessages((prev) => [...prev, aiMessage]);
+                setLatestAiIdx(newAiIndex);
+                setRevealedChars(0);
+                setLastSpeaker("ai");
 
                 if (data.mutated && projectId) {
                     await refreshCurrentProject(projectId);
@@ -626,14 +704,15 @@ const BotChat: React.FC<BotChatProps> = ({
             } catch (err: any) {
                 setMessages((prev) => [
                     ...prev,
-                    { role: "ai", content: `MCP Agent error: ${err?.message || "Connection failed"}` },
+                    { role: "ai", content: `MCP Agent error: ${err?.message || "Connection failed"}`, emotion: "alert" },
                 ]);
+                setLastSpeaker("ai");
                 toast.showToast(err?.message || "MCP execution failed", "error");
             } finally {
                 setIsTyping(false);
             }
         },
-        [isTyping, projectId, currentContext, setMessages, setInput, testMcpConnection, toast]
+        [isTyping, projectId, currentContext, messages.length, userProfile, setMessages, setInput, testMcpConnection, toast]
     );
 
     // Handle external open-chat prompts + autoSend
@@ -745,6 +824,21 @@ const BotChat: React.FC<BotChatProps> = ({
                                 ))}
                             </div>
                         )}
+
+                        <button
+                            type="button"
+                            data-no-drag="true"
+                            onClick={() => setRpgStageOpen((v) => !v)}
+                            className={`pixel-interactive inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-pixel font-bold border cursor-pointer ${
+                                rpgStageOpen
+                                    ? "bg-[#0f766e] text-white dark:bg-[#00f5d4] dark:text-[#08080a] border-[#18181b] dark:border-[#00f5d4]"
+                                    : "bg-black/[0.05] dark:bg-white/[0.08] border-black/20 dark:border-white/15 text-neutral-800 dark:text-neutral-300"
+                            }`}
+                            title="Toggle 8-Bit RPG Character Stage"
+                        >
+                            <Gamepad2 className="w-3 h-3" />
+                            <span className="hidden sm:inline">RPG</span>
+                        </button>
 
                         <button
                             type="button"
@@ -908,24 +1002,124 @@ const BotChat: React.FC<BotChatProps> = ({
 
                 {/* ── Center Chat Column ── */}
                 <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+                    {/* RPG Character-to-Character Stage Header */}
+                    {rpgStageOpen && (
+                        <div className="px-4 py-2 border-b-2 border-[#18181b]/30 dark:border-white/15 bg-[#e5e4da]/70 dark:bg-[#08080a]/90 flex items-center justify-between gap-3 shrink-0">
+                            {/* Player Character (Left, facing Right) */}
+                            <div className="flex items-center gap-2 min-w-0">
+                                <div
+                                    className={`w-10 h-10 sm:w-11 sm:h-11 rounded-[4px] border-2 flex items-center justify-center shrink-0 transition-transform ${
+                                        lastSpeaker === "user" && !isTyping
+                                            ? "scale-105 bg-white dark:bg-[#141422]"
+                                            : "bg-[#f4f3eb] dark:bg-[#0e0e14]"
+                                    }`}
+                                    style={{ borderColor: pixelSkin.accent }}
+                                >
+                                    <UserAvatarPreview
+                                        avatarId={userProfile.avatarId}
+                                        customAvatar={userProfile.customAvatar}
+                                        size={isFull ? 38 : 34}
+                                        isLightTheme={isPixelWhite}
+                                        animated
+                                        talking={lastSpeaker === "user" && !isTyping}
+                                        flipX={false}
+                                    />
+                                </div>
+                                <div className="min-w-0">
+                                    <div className="font-pixel text-xs font-bold text-[#111114] dark:text-[#00f5d4] truncate">
+                                        {callName}
+                                    </div>
+                                    <div className="text-[9px] font-mono text-neutral-600 dark:text-zinc-400 truncate max-w-[110px]">
+                                        {userProfile.role}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Center Dialogue State Indicator */}
+                            <div className="flex flex-col items-center justify-center shrink-0">
+                                <span
+                                    className={`px-2 py-0.5 rounded-[3px] text-[9px] font-mono font-bold border ${
+                                        isTyping
+                                            ? "bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-500/40 animate-pulse"
+                                            : isRevealingAi
+                                            ? "bg-emerald-500/20 text-emerald-900 dark:text-emerald-300 border-emerald-500/40"
+                                            : latestEmotion
+                                            ? EMOTION_BADGE[latestEmotion].cls
+                                            : "bg-black/5 dark:bg-white/10 text-neutral-700 dark:text-zinc-300 border-black/20 dark:border-white/20"
+                                    }`}
+                                >
+                                    {isTyping
+                                        ? "CASTING MCP..."
+                                        : isRevealingAi
+                                        ? "SPEAKING..."
+                                        : latestEmotion
+                                        ? `${EMOTION_BADGE[latestEmotion].symbol} ${EMOTION_BADGE[latestEmotion].label}`
+                                        : "READY TO TALK"}
+                                </span>
+                            </div>
+
+                            {/* Bot Character (Right, facing Left) */}
+                            <div className="flex items-center gap-2 min-w-0 justify-end text-right">
+                                <div className="min-w-0">
+                                    <div className="font-pixel text-xs font-bold text-[#111114] dark:text-[#a78bfa] truncate">
+                                        {activeAgent.name}
+                                    </div>
+                                    <div className="text-[9px] font-mono text-neutral-600 dark:text-zinc-400 truncate max-w-[110px]">
+                                        {botCharMeta.name}
+                                    </div>
+                                </div>
+                                <div
+                                    className={`w-10 h-10 sm:w-11 sm:h-11 rounded-[4px] border-2 flex items-center justify-center shrink-0 transition-transform ${
+                                        isTyping || isRevealingAi
+                                            ? "scale-105 bg-white dark:bg-[#141422]"
+                                            : "bg-[#f4f3eb] dark:bg-[#0e0e14]"
+                                    }`}
+                                    style={{ borderColor: pixelSkin.secondary }}
+                                >
+                                    <UserAvatarPreview
+                                        avatarId={pixelBuddy.character}
+                                        size={isFull ? 38 : 34}
+                                        isLightTheme={isPixelWhite}
+                                        animated
+                                        talking={isTyping || isRevealingAi}
+                                        flipX
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
                     <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-4 custom-scrollbar">
                         <div className={isFull ? "max-w-3xl mx-auto space-y-4" : "space-y-4"}>
                             {messages.length === 0 && !isTyping && (
-                                <div className="py-6 text-center space-y-4 animate-pixel-enter">
-                                    <div className="mx-auto w-12 h-12 rounded-2xl bg-black/[0.05] dark:bg-white/[0.08] border border-black/20 dark:border-white/15 flex items-center justify-center">
-                                        <PixelSpritePreview
-                                            characterId={pixelBuddy.character}
-                                            size={30}
+                                <div className="py-5 text-center space-y-4 animate-pixel-enter">
+                                    <div className="inline-flex items-center justify-center gap-3 px-4 py-2.5 rounded-[4px] bg-black/[0.04] dark:bg-white/[0.06] border-2 border-[#18181b]/35 dark:border-white/20">
+                                        <UserAvatarPreview
+                                            avatarId={userProfile.avatarId}
+                                            customAvatar={userProfile.customAvatar}
+                                            size={34}
                                             isLightTheme={isPixelWhite}
                                             animated
+                                            flipX={false}
+                                        />
+                                        <span className="font-arcade text-[9px] text-neutral-500 dark:text-zinc-400">
+                                            &lt;-&gt;
+                                        </span>
+                                        <UserAvatarPreview
+                                            avatarId={pixelBuddy.character}
+                                            size={34}
+                                            isLightTheme={isPixelWhite}
+                                            animated
+                                            talking
+                                            flipX
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <h3 className="text-sm font-black text-neutral-950 dark:text-white">
-                                            Centralized MCP Agent Ready
+                                        <h3 className="font-pixel text-base font-bold text-neutral-950 dark:text-white">
+                                            Hey {callName}! Ready to talk or build...
                                         </h3>
                                         <p className="text-xs text-neutral-600 dark:text-neutral-400 max-w-md mx-auto">
-                                            Ask me to create data models, derive REST APIs, generate UI pages &amp; diagrams, or compile the real runnable product via MCP tools.
+                                            I know your profile ({userProfile.role} · {(userProfile.skills || []).slice(0, 3).join(", ") || "Full-Stack"}). Chat directly or trigger any of the 12 MCP tools!
                                         </p>
                                     </div>
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-left max-w-lg mx-auto">
@@ -944,8 +1138,16 @@ const BotChat: React.FC<BotChatProps> = ({
                             )}
 
                             {messages.map((msg, idx) => {
-                                const displayContent = msg.content.trim();
+                                const fullContent = msg.content.trim();
                                 const isUser = msg.role === "user";
+                                const isRevealingMsg =
+                                    !isUser &&
+                                    latestAiIdx === idx &&
+                                    revealedChars < fullContent.length;
+                                const displayContent = isRevealingMsg
+                                    ? fullContent.slice(0, revealedChars)
+                                    : fullContent;
+                                const emotionMeta = msg.emotion ? EMOTION_BADGE[msg.emotion] : null;
 
                                 return (
                                     <div
@@ -955,25 +1157,54 @@ const BotChat: React.FC<BotChatProps> = ({
                                         }`}
                                     >
                                         {isUser ? (
-                                            <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-[9px] font-mono font-bold bg-[#18181b] text-white dark:bg-white dark:text-neutral-950">
-                                                YOU
-                                            </div>
-                                        ) : (
-                                            <div className="w-7 h-7 rounded-lg bg-black/[0.05] dark:bg-white/[0.08] border border-black/20 dark:border-white/15 flex items-center justify-center shrink-0">
-                                                <PixelSpritePreview
-                                                    characterId={pixelBuddy.character}
-                                                    size={18}
+                                            <div
+                                                className="w-8 h-8 rounded-[4px] flex items-center justify-center shrink-0 bg-[#f4f3eb] dark:bg-[#14141c] border-2"
+                                                style={{ borderColor: pixelSkin.accent }}
+                                            >
+                                                <UserAvatarPreview
+                                                    avatarId={userProfile.avatarId}
+                                                    customAvatar={userProfile.customAvatar}
+                                                    size={24}
                                                     isLightTheme={isPixelWhite}
                                                     animated={false}
+                                                    flipX={false}
+                                                />
+                                            </div>
+                                        ) : (
+                                            <div
+                                                className="w-8 h-8 rounded-[4px] bg-[#f4f3eb] dark:bg-[#14141c] border-2 flex items-center justify-center shrink-0"
+                                                style={{ borderColor: pixelSkin.secondary }}
+                                            >
+                                                <UserAvatarPreview
+                                                    avatarId={pixelBuddy.character}
+                                                    size={24}
+                                                    isLightTheme={isPixelWhite}
+                                                    animated={isRevealingMsg}
+                                                    talking={isRevealingMsg}
+                                                    flipX
                                                 />
                                             </div>
                                         )}
 
                                         <div
-                                            className={`flex flex-col gap-1.5 max-w-[85%] ${
+                                            className={`flex flex-col gap-1 max-w-[85%] ${
                                                 isUser ? "items-end" : "items-start"
                                             }`}
                                         >
+                                            {/* RPG Character Nameplate Row */}
+                                            <div className="flex items-center gap-1.5 px-0.5">
+                                                <span className="font-pixel text-[10px] font-bold text-[#111114] dark:text-zinc-200">
+                                                    {isUser ? callName : activeAgent.name}
+                                                </span>
+                                                {!isUser && emotionMeta && (
+                                                    <span
+                                                        className={`px-1.5 py-0.2 rounded-[3px] text-[8px] font-mono font-bold border ${emotionMeta.cls}`}
+                                                    >
+                                                        {emotionMeta.symbol} {emotionMeta.label}
+                                                    </span>
+                                                )}
+                                            </div>
+
                                             {/* Executed MCP Tools Trace */}
                                             {!isUser && msg.toolCalls && msg.toolCalls.length > 0 && (
                                                 <div className="flex flex-wrap gap-1.5">
@@ -998,21 +1229,32 @@ const BotChat: React.FC<BotChatProps> = ({
                                             )}
 
                                             <div
-                                                className={`px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed ${
+                                                onClick={() => {
+                                                    if (isRevealingMsg) setRevealedChars(fullContent.length);
+                                                }}
+                                                title={isRevealingMsg ? "Click to reveal full dialogue" : undefined}
+                                                className={`px-3.5 py-2.5 rounded-[4px] border-2 text-xs leading-relaxed ${
                                                     isUser
-                                                        ? "bg-[#18181b] text-white dark:bg-white dark:text-neutral-950 rounded-tr-sm font-medium"
-                                                        : "bg-black/[0.04] dark:bg-white/[0.06] border border-black/15 dark:border-white/15 text-neutral-950 dark:text-neutral-100 rounded-tl-sm prose prose-sm dark:prose-invert max-w-none"
-                                                }`}
+                                                        ? "bg-[#18181b] text-white dark:bg-white dark:text-neutral-950 border-[#18181b] dark:border-white font-medium"
+                                                        : "bg-[#f4f3eb] dark:bg-[#0e0e13] border-[#18181b]/70 dark:border-white/25 text-neutral-950 dark:text-neutral-100 prose prose-sm dark:prose-invert max-w-none"
+                                                } ${isRevealingMsg ? "cursor-pointer" : ""}`}
                                             >
                                                 {!isUser && msg.structured ? (
                                                     <StructuredAiResponseCard response={msg.structured} compact />
                                                 ) : !isUser ? (
-                                                    <ReactMarkdown
-                                                        remarkPlugins={[remarkGfm]}
-                                                        components={{ code: CodeBlock }}
-                                                    >
-                                                        {displayContent}
-                                                    </ReactMarkdown>
+                                                    <>
+                                                        <ReactMarkdown
+                                                            remarkPlugins={[remarkGfm]}
+                                                            components={{ code: CodeBlock }}
+                                                        >
+                                                            {displayContent}
+                                                        </ReactMarkdown>
+                                                        {isRevealingMsg && (
+                                                            <span className="inline-block ml-1 font-mono text-[10px] animate-pulse">
+                                                                ▌
+                                                            </span>
+                                                        )}
+                                                    </>
                                                 ) : (
                                                     displayContent
                                                 )}

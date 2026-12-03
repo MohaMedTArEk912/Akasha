@@ -24,6 +24,7 @@ import {
 import { useApi } from "../hooks/useApi";
 import { useToast } from "../context/ToastContext";
 import { PixelSpritePreview } from "../components/ui/PixelCanvas/pixelSprites";
+import { UserAvatarPreview } from "../components/ui/PixelCanvas/UserAvatarPreview";
 import {
   ProjectFavicon,
   getProjectEmblemPalette,
@@ -570,8 +571,9 @@ export const DashboardLanding: React.FC = () => {
             className="w-8 h-8 rounded-[4px] bg-[#0f766e] dark:bg-[#00f5d4] border-2 border-[#18181b] dark:border-[#00f5d4] flex items-center justify-center pixel-interactive cursor-pointer"
             title={`${userProfile.displayName} Profile`}
           >
-            <PixelSpritePreview
-              characterId={userProfile.avatarId}
+            <UserAvatarPreview
+              avatarId={userProfile.avatarId}
+              customAvatar={userProfile.customAvatar}
               size={18}
               isLightTheme={!isPixelWhite}
               animated={false}
@@ -589,8 +591,9 @@ export const DashboardLanding: React.FC = () => {
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-10 h-10 rounded-[4px] bg-[#e5e4da] dark:bg-white/10 border-2 border-[#18181b] dark:border-white/20 flex items-center justify-center shrink-0">
-                  <PixelSpritePreview
-                    characterId={userProfile.avatarId}
+                  <UserAvatarPreview
+                    avatarId={userProfile.avatarId}
+                    customAvatar={userProfile.customAvatar}
                     size={28}
                     isLightTheme={isPixelWhite}
                     animated

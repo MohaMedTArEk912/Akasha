@@ -11,7 +11,7 @@ import { setActivePage, toggleTerminal, goBackPage, closeProject } from "../../s
 import type { FeaturePage } from "../../stores/projectStore";
 import { useTheme } from "../../context/ThemeContext";
 import { useSettings } from "../../context/SettingsContext";
-import { PixelSpritePreview } from "../ui/PixelCanvas/pixelSprites";
+import { UserAvatarPreview } from "../ui/PixelCanvas/UserAvatarPreview";
 import { ProjectFavicon, syncDocumentFavicon } from "../ui/PixelFavicon/ProjectFavicon";
 import ProfileModal from "../Modals/ProfileModal";
 import type { SettingsTab } from "../../pages/SettingsPage";
@@ -259,8 +259,9 @@ const PixelWorkspaceShell: React.FC = () => {
                             className="pixel-interactive w-7 h-7 rounded-[4px] bg-[#111114] dark:bg-[#00f5d4] border-2 border-[#18181b] dark:border-[#00f5d4] flex items-center justify-center cursor-pointer"
                             title={`${userProfile.displayName} Profile`}
                         >
-                            <PixelSpritePreview
-                                characterId={userProfile.avatarId}
+                            <UserAvatarPreview
+                                avatarId={userProfile.avatarId}
+                                customAvatar={userProfile.customAvatar}
                                 size={16}
                                 isLightTheme={!isPixelWhite}
                                 animated={false}

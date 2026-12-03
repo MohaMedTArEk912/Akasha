@@ -1,6 +1,8 @@
 import React, { useEffect, useRef } from "react";
 import type {
+  ChatTone,
   CursorTrailSettings,
+  CustomPixelAvatar,
   PixelBuddySettings,
   PixelCharacterId,
 } from "../../../context/SettingsContext";
@@ -19,6 +21,7 @@ import {
   getPixelCharacter,
   type PixelEmoteType,
 } from "../../ui/PixelCanvas/pixelSprites";
+import { UserAvatarPreview } from "../../ui/PixelCanvas/UserAvatarPreview";
 import { Sparkles, Eye, MousePointer2 } from "lucide-react";
 
 function hexToRgb(hex: string): { r: number; g: number; b: number } {
@@ -52,30 +55,55 @@ function lerpRgb(
    ============================================================================ */
 interface ProfileLivePreviewProps {
   displayName: string;
+  nickname?: string;
   handle: string;
   role: string;
+  location?: string;
+  skills?: string[];
+  interests?: string;
   bio: string;
+  chatTone?: ChatTone;
   avatarId: PixelCharacterId;
+  customAvatar?: CustomPixelAvatar | null;
+  leadBuddyId?: PixelCharacterId;
   isPixelWhite: boolean;
   pixelSkin: ActivePixelSkin;
 }
 
 export const ProfileLivePreview: React.FC<ProfileLivePreviewProps> = ({
   displayName,
+  nickname = "",
   handle,
   role,
+  location = "",
+  skills = [],
+  interests = "",
   bio,
+  chatTone = "playful-rpg",
   avatarId,
+  customAvatar,
+  leadBuddyId = "bot",
   isPixelWhite,
   pixelSkin,
 }) => {
   const safeName = displayName.trim() || "Akasha Builder";
+  const callName = nickname.trim() || safeName.split(/\s+/)[0] || "Builder";
   const safeHandle = handle.trim() || "@builder";
   const safeRole = role.trim() || "Architect";
   const safeBio =
     bio.trim() ||
     "Designing modular apps with Akasha MCP Agent & 8-bit Pixel UI.";
   const charMeta = getPixelCharacter(avatarId);
+  const buddyMeta = getPixelCharacter(leadBuddyId);
+
+  const sampleBotLine =
+    chatTone === "playful-rpg"
+      ? `Quest log synced, ${callName}! Ready to craft with ${skills.slice(0, 2).join(" & ") || "MCP tools"} as ${safeRole}!`
+      : chatTone === "mentor"
+      ? `Welcome back, ${callName}. Based on your focus on ${interests || safeRole}, let's architect cleanly today.`
+      : chatTone === "concise"
+      ? `${callName} (${safeRole}) online. ${skills.length} skills loaded.`
+      : `Hey ${callName}! Great to see you${location ? ` from ${location}` : ""}. Ready to build together?`;
 
   return (
     <div className="pixel-surface rounded-[4px] p-4 space-y-3.5 xl:sticky xl:top-0 animate-pixel-enter">
@@ -113,8 +141,9 @@ export const ProfileLivePreview: React.FC<ProfileLivePreviewProps> = ({
             className="inline-flex items-center gap-1.5 px-2 py-1 rounded-[4px] border-2 border-[#18181b] dark:border-white/25"
             style={{ backgroundColor: pixelSkin.accent }}
           >
-            <PixelSpritePreview
-              characterId={avatarId}
+            <UserAvatarPreview
+              avatarId={avatarId}
+              customAvatar={customAvatar}
               size={16}
               isLightTheme={!isPixelWhite}
               animated={false}
@@ -132,7 +161,7 @@ export const ProfileLivePreview: React.FC<ProfileLivePreviewProps> = ({
           Workspace Profile Card
         </div>
         <div
-          className={`p-3.5 rounded-[4px] border-2 ${
+          className={`p-3 rounded-[4px] border-2 ${
             isPixelWhite
               ? "bg-[#e5e4da] border-[#18181b] text-[#111114]"
               : "bg-[#08080a] border-white/20 text-white"
@@ -146,8 +175,9 @@ export const ProfileLivePreview: React.FC<ProfileLivePreviewProps> = ({
                   backgroundColor: isPixelWhite ? "#e5e4da" : "#14141c",
                 }}
               >
-                <PixelSpritePreview
-                  characterId={avatarId}
+                <UserAvatarPreview
+                  avatarId={avatarId}
+                  customAvatar={customAvatar}
                   size={34}
                   isLightTheme={isPixelWhite}
                   animated
@@ -164,13 +194,69 @@ export const ProfileLivePreview: React.FC<ProfileLivePreviewProps> = ({
                   className="text-[10px] font-pixel font-bold mt-0.5 truncate"
                   style={{ color: pixelSkin.accent }}
                 >
-                  Avatar: {charMeta.name}
+                  {customAvatar ? "Custom 8-Bit Hero" : charMeta.name}
+                  {location ? ` · ${location}` : ""}
                 </div>
               </div>
             </div>
-            <p className="text-[11px] leading-relaxed opacity-85 line-clamp-3 border-t border-black/10 dark:border-white/10 pt-2">
+            {skills.length > 0 && (
+              <div className="flex flex-wrap gap-1">
+                {skills.slice(0, 5).map((sk) => (
+                  <span
+                    key={sk}
+                    className="px-1.5 py-0.5 rounded-[3px] text-[9px] font-mono font-bold border border-black/25 dark:border-white/20 bg-black/5 dark:bg-white/10"
+                  >
+                    {sk}
+                  </span>
+                ))}
+              </div>
+            )}
+            <p className="text-[11px] leading-relaxed opacity-85 line-clamp-2 border-t border-black/10 dark:border-white/10 pt-2">
               {safeBio}
             </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Live RPG Character-to-Character Dialogue Preview */}
+      <div className="space-y-1.5">
+        <div className="text-[10px] font-mono uppercase text-neutral-600 dark:text-zinc-400">
+          In-Game Chatbot Dialogue Preview
+        </div>
+        <div className="p-3 rounded-[4px] bg-[#e5e4da] dark:bg-[#08080a] border-2 border-[#18181b] dark:border-white/25 space-y-2.5">
+          <div className="flex items-center justify-between gap-2 px-1">
+            <div className="flex items-center gap-2">
+              <UserAvatarPreview
+                avatarId={avatarId}
+                customAvatar={customAvatar}
+                size={28}
+                isLightTheme={isPixelWhite}
+                talking={false}
+                animated
+                flipX={false}
+              />
+              <span className="font-pixel text-[11px] font-bold text-[#111114] dark:text-[#00f5d4]">
+                {callName}
+              </span>
+            </div>
+            <span className="text-[9px] font-mono opacity-60">VS / CHAT</span>
+            <div className="flex items-center gap-2">
+              <span className="font-pixel text-[11px] font-bold text-[#111114] dark:text-[#a78bfa]">
+                {buddyMeta.name}
+              </span>
+              <UserAvatarPreview
+                avatarId={leadBuddyId}
+                size={28}
+                isLightTheme={isPixelWhite}
+                talking
+                animated
+                flipX
+              />
+            </div>
+          </div>
+
+          <div className="p-2.5 rounded-[4px] bg-[#f4f3eb] dark:bg-[#111118] border-2 border-[#18181b]/70 dark:border-white/20 text-[11px] font-pixel leading-snug text-[#111114] dark:text-white">
+            &ldquo;{sampleBotLine}&rdquo;
           </div>
         </div>
       </div>

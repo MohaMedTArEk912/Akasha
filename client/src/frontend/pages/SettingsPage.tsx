@@ -3,6 +3,7 @@ import { HexColorPicker } from "react-colorful";
 import { useProjectStore } from "../hooks/useProjectStore";
 import {
   useSettings,
+  type ChatTone,
   type CursorTrailMode,
   type CursorTrailStyle,
 } from "../context/SettingsContext";
@@ -27,6 +28,8 @@ import {
   PIXEL_PATHS,
   PixelSpritePreview,
 } from "../components/ui/PixelCanvas/pixelSprites";
+import { UserAvatarPreview } from "../components/ui/PixelCanvas/UserAvatarPreview";
+import PixelAvatarEditor from "../components/features/Settings/PixelAvatarEditor";
 import {
   ProfileLivePreview,
   ThemeLivePreview,
@@ -45,8 +48,10 @@ import {
   Palette,
   PlugZap,
   Play,
+  Plus,
   Sun,
   User,
+  X,
   AlertCircle,
   ArrowLeft,
   Sparkles,
@@ -143,16 +148,48 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
 
   // Profile local draft
   const [profileName, setProfileName] = useState(userProfile.displayName);
+  const [profileNickname, setProfileNickname] = useState(userProfile.nickname || "");
   const [profileHandle, setProfileHandle] = useState(userProfile.handle);
   const [profileRole, setProfileRole] = useState(userProfile.role);
+  const [profileLocation, setProfileLocation] = useState(userProfile.location || "");
+  const [profileSkills, setProfileSkills] = useState<string[]>(userProfile.skills || []);
+  const [skillInput, setSkillInput] = useState("");
+  const [profileInterests, setProfileInterests] = useState(userProfile.interests || "");
   const [profileBio, setProfileBio] = useState(userProfile.bio);
+  const [profileChatTone, setProfileChatTone] = useState<ChatTone>(
+    userProfile.chatTone || "playful-rpg"
+  );
+  const [profileTopics, setProfileTopics] = useState(userProfile.favoriteTopics || "");
 
   useEffect(() => {
     setProfileName(userProfile.displayName);
+    setProfileNickname(userProfile.nickname || "");
     setProfileHandle(userProfile.handle);
     setProfileRole(userProfile.role);
+    setProfileLocation(userProfile.location || "");
+    setProfileSkills(userProfile.skills || []);
+    setProfileInterests(userProfile.interests || "");
     setProfileBio(userProfile.bio);
+    setProfileChatTone(userProfile.chatTone || "playful-rpg");
+    setProfileTopics(userProfile.favoriteTopics || "");
   }, [userProfile]);
+
+  const handleAddSkill = () => {
+    const clean = skillInput.trim();
+    if (!clean) return;
+    if (!profileSkills.some((s) => s.toLowerCase() === clean.toLowerCase())) {
+      const next = [...profileSkills, clean];
+      setProfileSkills(next);
+      updateUserProfile({ skills: next });
+    }
+    setSkillInput("");
+  };
+
+  const handleRemoveSkill = (skill: string) => {
+    const next = profileSkills.filter((s) => s !== skill);
+    setProfileSkills(next);
+    updateUserProfile({ skills: next });
+  };
 
   // Project Administration
   const [projectName, setProjectName] = useState(project?.name || "");
@@ -213,11 +250,18 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
     e.preventDefault();
     updateUserProfile({
       displayName: profileName.trim() || "Akasha Builder",
+      nickname: profileNickname.trim(),
       handle: profileHandle.trim() || "@builder",
       role: profileRole.trim() || "Full-Stack Architect",
+      location: profileLocation.trim(),
+      skills: profileSkills,
+      interests: profileInterests.trim(),
       bio: profileBio.trim(),
+      chatTone: profileChatTone,
+      favoriteTopics: profileTopics.trim(),
     });
-    toast.success("Profile saved");
+    window.dispatchEvent(new CustomEvent("akasha:agent-activity"));
+    toast.success("Profile & AI memory saved");
   };
 
   const handleSaveProjectName = async () => {
@@ -352,8 +396,9 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
           }`}
         >
           <div className="w-9 h-9 rounded-[4px] bg-[#111114] dark:bg-[#00f5d4] border-2 border-[#18181b] dark:border-[#00f5d4] flex items-center justify-center shrink-0">
-            <PixelSpritePreview
-              characterId={userProfile.avatarId}
+            <UserAvatarPreview
+              avatarId={userProfile.avatarId}
+              customAvatar={userProfile.customAvatar}
               size={22}
               isLightTheme={!isPixelWhite}
               animated={activeTab === "profile"}
@@ -1241,7 +1286,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
         )}
 
         {/* ============================================================
-            TAB 1: USER PROFILE + LIVE PROFILE PREVIEW
+            TAB 1: USER PROFILE + 8-BIT AVATAR EDITOR + LIVE PREVIEW
            ============================================================ */}
         {activeTab === "profile" && (
           <form
@@ -1249,27 +1294,40 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
             className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start"
           >
             <div className="xl:col-span-7 space-y-4">
-              <div className={cardCls + " space-y-4"}>
-                <div className="flex items-center gap-3.5 pb-3 border-b border-black/15 dark:border-white/10">
-                  <div className="w-12 h-12 rounded-xl bg-[#e4e4de] dark:bg-white/10 border-2 border-[#18181b] dark:border dark:border-white/15 flex items-center justify-center">
-                    <PixelSpritePreview
-                      characterId={userProfile.avatarId}
-                      size={34}
-                      isLightTheme={isPixelWhite}
-                      animated
-                    />
+              {/* Personal Info & Chatbot Knowledge */}
+              <div className={cardCls + " space-y-3.5"}>
+                <div className="flex items-center justify-between gap-3 pb-3 border-b border-black/15 dark:border-white/10">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-12 h-12 rounded-[4px] bg-[#e4e4de] dark:bg-[#08080a] border-2 border-[#18181b] dark:border-white/20 flex items-center justify-center shrink-0">
+                      <UserAvatarPreview
+                        avatarId={userProfile.avatarId}
+                        customAvatar={userProfile.customAvatar}
+                        size={36}
+                        isLightTheme={isPixelWhite}
+                        animated
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <h2 className="text-sm font-pixel font-bold truncate">
+                        {profileName || "Akasha Builder"}
+                      </h2>
+                      <p className="text-xs font-mono text-neutral-600 dark:text-neutral-400 truncate">
+                        {profileHandle} · {profileRole}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <h2 className="text-sm font-bold">{profileName || "Akasha Builder"}</h2>
-                    <p className="text-xs font-mono text-neutral-600 dark:text-neutral-400">
-                      {profileHandle} · {profileRole}
-                    </p>
-                  </div>
+                  <button
+                    type="submit"
+                    className="pixel-interactive px-3.5 py-2 rounded-[4px] font-pixel text-xs font-bold bg-[#0f766e] text-white dark:bg-[#00f5d4] dark:text-[#08080a] border-2 border-[#18181b] dark:border-[#00f5d4] cursor-pointer shrink-0"
+                  >
+                    Save Profile
+                  </button>
                 </div>
 
-                <div className="space-y-2">
+                {/* Preset Sprites Quick Row */}
+                <div className="space-y-1.5">
                   <label className="text-[10px] font-mono font-bold uppercase text-neutral-600 dark:text-neutral-400">
-                    Choose 8-Bit Avatar
+                    Base Preset Sprite
                   </label>
                   <div className="grid grid-cols-5 gap-2">
                     {PIXEL_CHARACTERS.map((char) => (
@@ -1277,16 +1335,20 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
                         key={char.id}
                         type="button"
                         onClick={() => updateUserProfile({ avatarId: char.id })}
-                        className={`p-2 rounded-xl border-2 dark:border flex flex-col items-center gap-1 pixel-interactive cursor-pointer ${
-                          userProfile.avatarId === char.id
+                        className={`p-2 rounded-[4px] border-2 flex flex-col items-center gap-1 pixel-interactive cursor-pointer ${
+                          userProfile.avatarId === char.id && !userProfile.customAvatar
                             ? "bg-[#111114] text-white dark:bg-white dark:text-[#08080a] border-[#111114]"
-                            : "bg-[#e4e4de] dark:bg-white/5 border-[#18181b]/50 dark:border-white/15"
+                            : "bg-[#e4e4de] dark:bg-[#08080a] border-[#18181b]/45 dark:border-white/15"
                         }`}
                       >
                         <PixelSpritePreview
                           characterId={char.id}
-                          size={26}
-                          isLightTheme={userProfile.avatarId === char.id ? !isPixelWhite : isPixelWhite}
+                          size={24}
+                          isLightTheme={
+                            userProfile.avatarId === char.id && !userProfile.customAvatar
+                              ? !isPixelWhite
+                              : isPixelWhite
+                          }
                           animated={userProfile.avatarId === char.id}
                         />
                         <span className="text-[9px] font-bold truncate w-full text-center">
@@ -1296,10 +1358,9 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
                     ))}
                   </div>
                 </div>
-              </div>
 
-              <div className={cardCls + " space-y-3"}>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {/* Name, Nickname, Handle, Role, Location */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                   <div className="space-y-1">
                     <label className="text-[10px] font-mono font-bold uppercase text-neutral-600 dark:text-neutral-400">
                       Display Name
@@ -1309,6 +1370,19 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
                       value={profileName}
                       onChange={(e) => setProfileName(e.target.value)}
                       className={inputCls}
+                      placeholder="Mohamed Tarek"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-mono font-bold uppercase text-neutral-600 dark:text-neutral-400">
+                      Nickname (Bot calls you)
+                    </label>
+                    <input
+                      type="text"
+                      value={profileNickname}
+                      onChange={(e) => setProfileNickname(e.target.value)}
+                      className={inputCls}
+                      placeholder="Moe / Captain"
                     />
                   </div>
                   <div className="space-y-1">
@@ -1322,9 +1396,9 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
                       className={inputCls}
                     />
                   </div>
-                  <div className="space-y-1">
+                  <div className="space-y-1 sm:col-span-2">
                     <label className="text-[10px] font-mono font-bold uppercase text-neutral-600 dark:text-neutral-400">
-                      Role
+                      Role / Craft
                     </label>
                     <input
                       type="text"
@@ -1333,36 +1407,171 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
                       className={inputCls}
                     />
                   </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-mono font-bold uppercase text-neutral-600 dark:text-neutral-400">
+                      Location
+                    </label>
+                    <input
+                      type="text"
+                      value={profileLocation}
+                      onChange={(e) => setProfileLocation(e.target.value)}
+                      className={inputCls}
+                      placeholder="Cairo, EG"
+                    />
+                  </div>
                 </div>
 
-                <div className="space-y-1">
+                {/* Skills / Tech Stack Chips */}
+                <div className="space-y-1.5">
                   <label className="text-[10px] font-mono font-bold uppercase text-neutral-600 dark:text-neutral-400">
-                    Bio
+                    Skills &amp; Tech Stack (Bot knows these)
                   </label>
-                  <textarea
-                    rows={3}
-                    value={profileBio}
-                    onChange={(e) => setProfileBio(e.target.value)}
-                    className="w-full p-3 rounded-xl bg-white dark:bg-[#08080a] border-2 border-[#18181b]/50 dark:border dark:border-white/15 text-xs focus:outline-none focus:ring-2 focus:ring-cyan-500/35 resize-none"
-                  />
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={skillInput}
+                      onChange={(e) => setSkillInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleAddSkill();
+                        }
+                      }}
+                      className={`flex-1 ${inputCls}`}
+                      placeholder="Add skill (e.g. TypeScript, Prisma, Pixel Art) + Enter"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddSkill}
+                      className="inline-flex items-center gap-1 px-3 h-9 rounded-[4px] font-pixel text-xs font-bold bg-[#111114] text-white dark:bg-white dark:text-[#08080a] border-2 border-[#18181b] cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add</span>
+                    </button>
+                  </div>
+                  {profileSkills.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {profileSkills.map((sk) => (
+                        <span
+                          key={sk}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] text-[10px] font-mono font-bold bg-[#e4e4de] dark:bg-[#08080a] border border-[#18181b]/45 dark:border-white/20"
+                        >
+                          <span>{sk}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveSkill(sk)}
+                            className="hover:text-rose-500 cursor-pointer"
+                            aria-label={`Remove ${sk}`}
+                          >
+                            <X className="w-2.5 h-2.5" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl text-xs font-bold bg-[#111114] text-white dark:bg-white dark:text-[#08080a] pixel-interactive cursor-pointer"
-                >
-                  Save Profile
-                </button>
+                {/* Interests & Chat Tone */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-mono font-bold uppercase text-neutral-600 dark:text-neutral-400">
+                      Interests &amp; Goals
+                    </label>
+                    <input
+                      type="text"
+                      value={profileInterests}
+                      onChange={(e) => setProfileInterests(e.target.value)}
+                      className={inputCls}
+                      placeholder="AI agents, SaaS, retro games..."
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-mono font-bold uppercase text-neutral-600 dark:text-neutral-400">
+                      Chatbot Dialogue Style
+                    </label>
+                    <div className="grid grid-cols-4 gap-1">
+                      {(
+                        [
+                          { id: "playful-rpg", label: "RPG" },
+                          { id: "friendly", label: "Friendly" },
+                          { id: "mentor", label: "Mentor" },
+                          { id: "concise", label: "Brief" },
+                        ] as Array<{ id: ChatTone; label: string }>
+                      ).map((tone) => (
+                        <button
+                          key={tone.id}
+                          type="button"
+                          onClick={() => {
+                            setProfileChatTone(tone.id);
+                            updateUserProfile({ chatTone: tone.id });
+                          }}
+                          className={`h-9 rounded-[4px] font-pixel text-[11px] font-bold border-2 cursor-pointer ${
+                            profileChatTone === tone.id
+                              ? "bg-[#0f766e] text-white dark:bg-[#00f5d4] dark:text-[#08080a] border-[#18181b] dark:border-[#00f5d4]"
+                              : "bg-[#e4e4de] dark:bg-[#08080a] border-[#18181b]/45 dark:border-white/20"
+                          }`}
+                        >
+                          {tone.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Bio & Notes for Chatbot Memory */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-mono font-bold uppercase text-neutral-600 dark:text-neutral-400">
+                      Bio
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={profileBio}
+                      onChange={(e) => setProfileBio(e.target.value)}
+                      className="w-full p-2.5 rounded-[4px] bg-white dark:bg-[#08080a] border-2 border-[#18181b]/50 dark:border-white/15 text-xs focus:outline-none focus:ring-2 focus:ring-cyan-500/35 resize-none"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-mono font-bold uppercase text-neutral-600 dark:text-neutral-400">
+                      Notes for Chatbot Memory
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={profileTopics}
+                      onChange={(e) => setProfileTopics(e.target.value)}
+                      placeholder="Prefers clean code, dark 8-bit style, fast demos..."
+                      className="w-full p-2.5 rounded-[4px] bg-white dark:bg-[#08080a] border-2 border-[#18181b]/50 dark:border-white/15 text-xs focus:outline-none focus:ring-2 focus:ring-cyan-500/35 resize-none"
+                    />
+                  </div>
+                </div>
               </div>
+
+              {/* 8-Bit Character Avatar Editor */}
+              <PixelAvatarEditor
+                avatarId={userProfile.avatarId}
+                customAvatar={userProfile.customAvatar}
+                isLightTheme={isPixelWhite}
+                accentColor={pixelSkin.accent}
+                onChange={(nextAvatar) =>
+                  updateUserProfile({ customAvatar: nextAvatar })
+                }
+              />
             </div>
 
             <div className="xl:col-span-5">
               <ProfileLivePreview
                 displayName={profileName}
+                nickname={profileNickname}
                 handle={profileHandle}
                 role={profileRole}
+                location={profileLocation}
+                skills={profileSkills}
+                interests={profileInterests}
                 bio={profileBio}
+                chatTone={profileChatTone}
                 avatarId={userProfile.avatarId}
+                customAvatar={userProfile.customAvatar}
+                leadBuddyId={pixelBuddy.character}
                 isPixelWhite={isPixelWhite}
                 pixelSkin={pixelSkin}
               />
