@@ -1309,6 +1309,7 @@ body {
     background: var(--ide-glass);
     border: 1px solid var(--ide-border);
     box-shadow: var(--ide-shadow-sm);
+    transition: border-radius 0.22s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .pixel-card-surface:hover {
@@ -1407,6 +1408,7 @@ body {
     border-radius: 4px;
     box-shadow: 4px 4px 0px #18181b, inset 0 2px 0 rgba(255, 255, 255, 0.72);
     color: #111114;
+    transition: border-radius 0.22s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .dark .pixel-surface {
@@ -1523,6 +1525,109 @@ body {
     background-position: top left, top right, bottom left, bottom right;
     background-repeat: no-repeat;
     box-shadow: 4px 4px 0px #18181b;
+}
+
+/* ── 6 Randomized 8-Bit Card Shapes (Unique Every Load) ── */
+:root[data-pixel-shape="sharp-block"] .pixel-surface,
+:root[data-pixel-shape="sharp-block"] .pixel-card-surface {
+    border-radius: 0px !important;
+    clip-path: none;
+}
+
+:root[data-pixel-shape="diagonal-leaf"] .pixel-surface,
+:root[data-pixel-shape="diagonal-leaf"] .pixel-card-surface {
+    border-radius: 22px 2px 22px 2px !important;
+    clip-path: none;
+}
+
+:root[data-pixel-shape="cartridge-tab"] .pixel-surface,
+:root[data-pixel-shape="cartridge-tab"] .pixel-card-surface {
+    border-radius: 20px 20px 2px 2px !important;
+    clip-path: none;
+}
+
+:root[data-pixel-shape="retro-round"] .pixel-surface,
+:root[data-pixel-shape="retro-round"] .pixel-card-surface {
+    border-radius: 18px !important;
+    clip-path: none;
+}
+
+:root[data-pixel-shape="chamfer-cut"] .pixel-surface:not(.pixel-no-clip),
+:root[data-pixel-shape="chamfer-cut"] .pixel-card-surface:not(.pixel-no-clip) {
+    border-radius: 0px !important;
+    clip-path: polygon(
+        12px 0,
+        calc(100% - 12px) 0,
+        100% 12px,
+        100% calc(100% - 12px),
+        calc(100% - 12px) 100%,
+        12px 100%,
+        0 calc(100% - 12px),
+        0 12px
+    );
+}
+:root[data-pixel-shape="chamfer-cut"].dark .pixel-surface:not(.pixel-no-clip),
+:root[data-pixel-shape="chamfer-cut"].dark .pixel-card-surface:not(.pixel-no-clip) {
+    background-image:
+        linear-gradient(135deg, var(--pixel-accent) 0 9px, transparent 9.5px),
+        linear-gradient(225deg, var(--pixel-secondary) 0 9px, transparent 9.5px),
+        linear-gradient(45deg, var(--pixel-secondary) 0 9px, transparent 9.5px),
+        linear-gradient(315deg, var(--pixel-accent) 0 9px, transparent 9.5px);
+    background-size: 16px 16px;
+    background-position: top left, top right, bottom left, bottom right;
+    background-repeat: no-repeat;
+}
+:root[data-pixel-shape="chamfer-cut"].light .pixel-surface:not(.pixel-no-clip),
+:root[data-pixel-shape="chamfer-cut"].light .pixel-card-surface:not(.pixel-no-clip) {
+    background-image:
+        linear-gradient(135deg, #18181b 0 9px, transparent 9.5px),
+        linear-gradient(225deg, var(--pixel-accent) 0 9px, transparent 9.5px),
+        linear-gradient(45deg, var(--pixel-accent) 0 9px, transparent 9.5px),
+        linear-gradient(315deg, #18181b 0 9px, transparent 9.5px);
+    background-size: 16px 16px;
+    background-position: top left, top right, bottom left, bottom right;
+    background-repeat: no-repeat;
+}
+:root[data-pixel-shape="chamfer-cut"] .pixel-corner-frame::before,
+:root[data-pixel-shape="chamfer-cut"] .pixel-corner-frame::after {
+    opacity: 0;
+}
+
+:root[data-pixel-shape="stepped-notch"] .pixel-surface:not(.pixel-no-clip),
+:root[data-pixel-shape="stepped-notch"] .pixel-card-surface:not(.pixel-no-clip) {
+    border-radius: 0px !important;
+    clip-path: polygon(
+        0 10px, 5px 10px, 5px 5px, 10px 5px, 10px 0,
+        calc(100% - 10px) 0, calc(100% - 10px) 5px, calc(100% - 5px) 5px, calc(100% - 5px) 10px, 100% 10px,
+        100% calc(100% - 10px), calc(100% - 5px) calc(100% - 10px), calc(100% - 5px) calc(100% - 5px), calc(100% - 10px) calc(100% - 5px), calc(100% - 10px) 100%,
+        10px 100%, 10px calc(100% - 5px), 5px calc(100% - 5px), 5px calc(100% - 10px), 0 calc(100% - 10px)
+    );
+}
+:root[data-pixel-shape="stepped-notch"].dark .pixel-surface:not(.pixel-no-clip),
+:root[data-pixel-shape="stepped-notch"].dark .pixel-card-surface:not(.pixel-no-clip) {
+    background-image:
+        linear-gradient(var(--pixel-accent), var(--pixel-accent)),
+        linear-gradient(var(--pixel-secondary), var(--pixel-secondary)),
+        linear-gradient(var(--pixel-secondary), var(--pixel-secondary)),
+        linear-gradient(var(--pixel-accent), var(--pixel-accent));
+    background-size: 8px 8px;
+    background-position: top left, top right, bottom left, bottom right;
+    background-repeat: no-repeat;
+}
+:root[data-pixel-shape="stepped-notch"].light .pixel-surface:not(.pixel-no-clip),
+:root[data-pixel-shape="stepped-notch"].light .pixel-card-surface:not(.pixel-no-clip) {
+    background-image:
+        linear-gradient(#18181b, #18181b),
+        linear-gradient(var(--pixel-accent), var(--pixel-accent)),
+        linear-gradient(var(--pixel-accent), var(--pixel-accent)),
+        linear-gradient(#18181b, #18181b);
+    background-size: 8px 8px;
+    background-position: top left, top right, bottom left, bottom right;
+    background-repeat: no-repeat;
+}
+:root[data-pixel-shape="stepped-notch"] .pixel-corner-frame::before,
+:root[data-pixel-shape="stepped-notch"] .pixel-corner-frame::after {
+    opacity: 0;
 }
 
 .pixel-scanlines {

@@ -9,6 +9,7 @@ import {
 import {
   useTheme,
   PIXEL_BORDER_STYLES,
+  PIXEL_CARD_SHAPES,
   PIXEL_SKIN_PALETTES,
   type ThemePreference,
 } from "../context/ThemeContext";
@@ -25,14 +26,19 @@ import {
   PIXEL_CHARACTERS,
   PIXEL_PATHS,
   PixelSpritePreview,
-  getPixelCharacter,
 } from "../components/ui/PixelCanvas/pixelSprites";
+import {
+  ProfileLivePreview,
+  ThemeLivePreview,
+  CharacterLivePreview,
+} from "../components/features/Settings/SettingsLivePreview";
 import {
   Check,
   CheckCircle2,
   Copy,
   Dices,
   FolderCog,
+  Gamepad2,
   Loader2,
   Monitor,
   Moon,
@@ -46,7 +52,19 @@ import {
   Sparkles,
 } from "lucide-react";
 
-export type SettingsTab = "appearance" | "mcp" | "profile" | "project";
+export type SettingsTab =
+  | "profile"
+  | "theme"
+  | "character"
+  | "mcp"
+  | "project"
+  | "appearance";
+
+type NormalizedSettingsTab = "profile" | "theme" | "character" | "mcp" | "project";
+
+function normalizeSettingsTab(tab: SettingsTab): NormalizedSettingsTab {
+  return tab === "appearance" ? "theme" : tab;
+}
 
 interface SettingsPageProps {
   onBack?: () => void;
@@ -66,7 +84,7 @@ const CURSOR_SWATCHES = [
 
 const SettingsPage: React.FC<SettingsPageProps> = ({
   onBack,
-  initialTab = "appearance",
+  initialTab = "profile",
 }) => {
   const { project } = useProjectStore();
   const {
@@ -83,6 +101,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
     callMcpTool,
   } = useSettings();
   const {
+    theme,
     themePreference,
     setThemePreference,
     isPixelWhite,
@@ -90,13 +109,16 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
     randomizePixelSkin,
     setAutoRandomizeSkin,
     setPixelBorderStyle,
+    setPixelCardShape,
     setPixelPalette,
   } = useTheme();
   const toast = useToast();
 
-  const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
+  const [activeTab, setActiveTab] = useState<NormalizedSettingsTab>(() =>
+    normalizeSettingsTab(initialTab)
+  );
   useEffect(() => {
-    setActiveTab(initialTab);
+    setActiveTab(normalizeSettingsTab(initialTab));
   }, [initialTab]);
 
   const [mcpMeta, setMcpMeta] = useState<{
@@ -248,59 +270,107 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
   };
 
   const tabs: Array<{
-    id: SettingsTab;
+    id: NormalizedSettingsTab;
     label: string;
+    description: string;
     icon: React.ComponentType<{ className?: string }>;
     badge?: string;
   }> = [
-    { id: "appearance", label: "Appearance & Canvas", icon: Palette },
+    {
+      id: "profile",
+      label: "Profile",
+      description: "Avatar, handle & builder bio",
+      icon: User,
+    },
+    {
+      id: "theme",
+      label: "Theme & Cards",
+      description: "Colors, borders, shapes & cursor",
+      icon: Palette,
+    },
+    {
+      id: "character",
+      label: "8-Bit Squad",
+      description: "Characters, activities & paths",
+      icon: Gamepad2,
+    },
     {
       id: "mcp",
       label: "MCP Agent",
+      description: "Stdio handshake & tools",
       icon: PlugZap,
       badge:
         mcpStatus.status === "connected"
           ? `${mcpStatus.tools.length} TOOLS`
           : undefined,
     },
-    { id: "profile", label: "Profile", icon: User },
     ...(project
-      ? [{ id: "project" as const, label: "Project", icon: FolderCog }]
+      ? [
+          {
+            id: "project" as const,
+            label: "Project",
+            description: "Rename, shortcuts & danger zone",
+            icon: FolderCog,
+          },
+        ]
       : []),
   ];
+
+  const activeTabMeta = tabs.find((t) => t.id === activeTab) || tabs[0]!;
+  const ActiveTabIcon = activeTabMeta.icon;
 
   const cardCls = "p-4 sm:p-5 rounded-[4px] pixel-surface animate-pixel-enter";
   const inputCls =
     "w-full h-9 px-3 rounded-[4px] bg-white dark:bg-[#08080a] border-2 border-[#18181b]/50 dark:border-white/20 text-xs font-mono text-[#111114] dark:text-white placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 transition-all";
 
-  const activeBuddy = getPixelCharacter(pixelBuddy.character);
-  const activePath =
-    PIXEL_PATHS.find((p) => p.id === pixelBuddy.path) || PIXEL_PATHS[0]!;
-
   return (
-    <div className="h-full w-full overflow-y-auto xl:overflow-hidden px-4 sm:px-6 py-4 flex flex-col gap-4">
-      {/* ── Single Horizontal Header + Tab Row ── */}
-      <div className="p-3.5 sm:px-5 rounded-[4px] pixel-surface flex flex-col lg:flex-row lg:items-center justify-between gap-3 shrink-0 animate-pixel-enter">
-        <div className="flex items-center gap-3">
+    <div className="h-full w-full overflow-hidden p-3 sm:p-5 flex flex-col md:flex-row gap-4">
+      {/* ── Left Settings Sidebar ── */}
+      <aside className="w-full md:w-64 lg:w-72 shrink-0 p-3.5 rounded-[4px] pixel-surface flex flex-col gap-3 animate-pixel-enter">
+        <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-black/15 dark:border-white/10">
           <button
             type="button"
             onClick={onBack || (() => setActivePage("dashboard"))}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] font-pixel text-xs font-bold bg-[#e5e4da] dark:bg-white/10 border-2 border-[#18181b] dark:border-white/20 text-[#111114] dark:text-white pixel-interactive cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[4px] font-pixel text-xs font-bold bg-[#e5e4da] dark:bg-white/10 border-2 border-[#18181b] dark:border-white/20 text-[#111114] dark:text-white pixel-interactive cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back</span>
           </button>
-          <div>
-            <h1 className="font-pixel text-lg font-bold tracking-tight text-[#111114] dark:text-white">
-              Settings
-            </h1>
-            <p className="text-[11px] text-neutral-600 dark:text-zinc-400">
-              System / Pixel theme, cursor trail, 8-bit squad, MCP agent & profile
-            </p>
-          </div>
+          <span className="font-pixel text-sm font-bold tracking-tight text-[#111114] dark:text-white">
+            Settings
+          </span>
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        {/* Mini Profile Summary Card */}
+        <button
+          type="button"
+          onClick={() => setActiveTab("profile")}
+          className={`w-full p-2.5 rounded-[4px] border-2 text-left flex items-center gap-2.5 pixel-interactive cursor-pointer ${
+            activeTab === "profile"
+              ? "bg-[#e5e4da] dark:bg-[#14141c] border-[#0f766e] dark:border-[#00f5d4]"
+              : "bg-[#e5e4da]/70 dark:bg-[#08080a] border-[#18181b]/40 dark:border-white/15"
+          }`}
+        >
+          <div className="w-9 h-9 rounded-[4px] bg-[#111114] dark:bg-[#00f5d4] border-2 border-[#18181b] dark:border-[#00f5d4] flex items-center justify-center shrink-0">
+            <PixelSpritePreview
+              characterId={userProfile.avatarId}
+              size={22}
+              isLightTheme={!isPixelWhite}
+              animated={activeTab === "profile"}
+            />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="font-pixel text-xs font-bold text-[#111114] dark:text-white truncate">
+              {userProfile.displayName || "Akasha Builder"}
+            </div>
+            <div className="text-[10px] font-mono text-neutral-600 dark:text-zinc-400 truncate">
+              {userProfile.handle || "@builder"}
+            </div>
+          </div>
+        </button>
+
+        {/* Vertical Sidebar Navigation */}
+        <nav className="flex md:flex-col gap-1.5 overflow-x-auto md:overflow-x-visible pb-0.5 md:pb-0">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -309,19 +379,34 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] font-pixel text-xs font-bold border-2 pixel-interactive cursor-pointer shrink-0 ${
+                className={`inline-flex md:w-full items-center justify-between gap-2 px-3 py-2 rounded-[4px] text-left font-pixel border-2 pixel-interactive cursor-pointer shrink-0 ${
                   active
                     ? "bg-[#0f766e] text-white dark:bg-[#00f5d4] dark:text-[#08080a] border-[#18181b] dark:border-[#00f5d4]"
-                    : "bg-[#e5e4da] dark:bg-[#0e0e13] border-[#18181b]/60 dark:border-white/20 text-[#111114] dark:text-zinc-200"
+                    : "bg-[#e5e4da] dark:bg-[#0e0e13] border-[#18181b]/50 dark:border-white/15 text-[#111114] dark:text-zinc-200 hover:border-[#18181b] dark:hover:border-white/35"
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{tab.label}</span>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold leading-tight truncate">
+                      {tab.label}
+                    </div>
+                    <div
+                      className={`hidden md:block text-[10px] font-sans leading-tight mt-0.5 truncate ${
+                        active
+                          ? "text-white/85 dark:text-[#08080a]/80"
+                          : "text-neutral-600 dark:text-zinc-400"
+                      }`}
+                    >
+                      {tab.description}
+                    </div>
+                  </div>
+                </div>
                 {tab.badge && (
                   <span
-                    className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold ${
+                    className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold shrink-0 ${
                       active
-                        ? "bg-emerald-500 text-white"
+                        ? "bg-black/20 text-white dark:bg-[#08080a]/20 dark:text-[#08080a]"
                         : "bg-emerald-500/20 text-emerald-800 dark:text-emerald-300"
                     }`}
                   >
@@ -331,73 +416,64 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
               </button>
             );
           })}
-        </div>
-      </div>
+        </nav>
 
-      {/* ── Tab Content Area ── */}
-      <div className="flex-1 min-h-0 overflow-y-auto xl:overflow-hidden flex flex-col gap-3.5">
-        {/* ============================================================
-            TAB 1: CANVAS & AGENT SUMMARY + 3-COLUMN HORIZONTAL APPEARANCE
-           ============================================================ */}
-        {activeTab === "appearance" && (
-          <>
-            {/* Relocated Canvas & Agent Live Summary Strip */}
-            <div className="p-3.5 rounded-[4px] pixel-surface animate-pixel-enter flex flex-wrap items-center justify-between gap-3 shrink-0">
-              <div className="flex items-center gap-2 text-[11px] font-mono font-bold uppercase tracking-wider text-[#111114] dark:text-white">
-                <span>Canvas & Agent</span>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 flex-1 max-w-3xl">
-                <div className="px-3 py-2 rounded-xl bg-[#e4e4de] dark:bg-[#08080a] border-2 border-[#18181b]/60 dark:border dark:border-white/15 flex items-center gap-2">
-                  <PixelSpritePreview
-                    characterId={pixelBuddy.character}
-                    size={22}
-                    isLightTheme={isPixelWhite}
-                    animated
-                  />
-                  <div className="min-w-0">
-                    <div className="font-pixel text-xs font-bold truncate">{activeBuddy.name}</div>
-                    <div className="text-[9px] font-mono text-neutral-600 dark:text-neutral-400">
-                      {pixelBuddy.count || 3}x Squad · {(pixelBuddy.scale || 5) * 12}px
-                    </div>
-                  </div>
-                </div>
-
-                <div className="px-3 py-2 rounded-xl bg-[#e4e4de] dark:bg-[#08080a] border-2 border-[#18181b]/60 dark:border dark:border-white/15 flex items-center gap-2">
-                  <span
-                    className="w-5 h-5 rounded-md border-2 border-[#18181b] dark:border-white/30 shrink-0"
-                    style={{ backgroundColor: cursorTrail.color }}
-                  />
-                  <div className="min-w-0">
-                    <div className="text-[11px] font-mono font-bold truncate">{cursorTrail.color}</div>
-                    <div className="text-[9px] font-mono text-neutral-600 dark:text-neutral-400">Cursor Line</div>
-                  </div>
-                </div>
-
-                <div className="px-3 py-2 rounded-xl bg-[#e4e4de] dark:bg-[#08080a] border-2 border-[#18181b]/60 dark:border dark:border-white/15">
-                  <div className="text-[9px] font-mono text-neutral-600 dark:text-neutral-400">Path Way</div>
-                  <div className="text-[11px] font-bold truncate">{activePath.label}</div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("mcp")}
-                  className="px-3 py-2 rounded-xl bg-[#e4e4de] dark:bg-[#08080a] border-2 border-[#18181b]/60 dark:border dark:border-white/15 text-left pixel-interactive cursor-pointer"
-                >
-                  <div className="text-[9px] font-mono text-neutral-600 dark:text-neutral-400 flex items-center gap-1">
-                    <PlugZap className="w-2.5 h-2.5" /> MCP Agent
-                  </div>
-                  <div className="text-[11px] font-bold truncate">
-                    {mcpStatus.status === "connected"
-                      ? `Ready (${mcpStatus.tools.length} tools)`
-                      : "Test MCP ->"}
-                  </div>
-                </button>
-              </div>
+        {/* Desktop Sidebar Footer: Active Skin + Quick Roll */}
+        <div className="hidden md:flex mt-auto pt-3 border-t border-black/15 dark:border-white/10 items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="text-[10px] font-pixel font-bold text-[#111114] dark:text-white truncate">
+              {pixelSkin.paletteName}
             </div>
+            <div className="text-[9px] font-mono text-neutral-600 dark:text-zinc-400 truncate">
+              {pixelSkin.shapeLabel}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              randomizePixelSkin();
+              window.dispatchEvent(new CustomEvent("akasha:agent-activity"));
+            }}
+            style={{ borderColor: pixelSkin.accent }}
+            className="pixel-interactive p-1.5 rounded-[4px] bg-[#e5e4da] dark:bg-[#14141c] border-2 text-[#111114] dark:text-white cursor-pointer shrink-0"
+            title={`Roll Random 8-Bit Theme (${pixelSkin.paletteName} · ${pixelSkin.borderLabel} · ${pixelSkin.shapeLabel})`}
+          >
+            <Dices className="w-3.5 h-3.5" style={{ color: pixelSkin.accent }} />
+          </button>
+        </div>
+      </aside>
 
-            <div className="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-12 gap-4">
-              {/* COL 1 (4 cols): 3-Way Theme (System / Black / White) + Cursor Color Picker */}
-              <div className={cardCls + " xl:col-span-4 flex flex-col gap-3.5 overflow-y-auto custom-scrollbar"}>
+      {/* ── Right Content Pane ── */}
+      <main className="flex-1 min-w-0 min-h-0 overflow-y-auto custom-scrollbar flex flex-col gap-3.5 pr-0.5">
+        {/* Compact Section Header */}
+        <div className="p-3.5 sm:px-5 rounded-[4px] pixel-surface flex items-center justify-between gap-3 shrink-0 animate-pixel-enter">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-[4px] bg-[#e5e4da] dark:bg-[#08080a] border-2 border-[#18181b]/50 dark:border-white/20 flex items-center justify-center shrink-0">
+              <ActiveTabIcon className="w-4 h-4 text-[#0f766e] dark:text-[#00f5d4]" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="font-pixel text-base sm:text-lg font-bold tracking-tight text-[#111114] dark:text-white truncate">
+                {activeTabMeta.label}
+              </h1>
+              <p className="text-[11px] text-neutral-600 dark:text-zinc-400 truncate">
+                {activeTabMeta.description}
+              </p>
+            </div>
+          </div>
+          {activeTabMeta.badge && (
+            <span className="px-2 py-1 rounded-[4px] text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-700/40 dark:border-emerald-400/40 shrink-0">
+              {activeTabMeta.badge}
+            </span>
+          )}
+        </div>
+        {/* ============================================================
+            TAB 2: STANDALONE THEME, CARD SHAPE & CURSOR TRAIL + LIVE PREVIEW
+           ============================================================ */}
+        {activeTab === "theme" && (
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+            <div className="xl:col-span-7 space-y-4">
+              {/* Theme Mode + 8-Bit Border, Shape & Color Skin */}
+              <div className={cardCls + " flex flex-col gap-3.5"}>
                 <div className="space-y-2">
                   <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-neutral-600 dark:text-neutral-400">
                     Theme (Settings Only · Default: System)
@@ -443,10 +519,10 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <div className="text-xs font-pixel font-bold truncate">
-                        8-Bit Border Skin
+                        8-Bit Border, Shape & Color
                       </div>
                       <div className="text-[10px] font-mono text-neutral-600 dark:text-zinc-400 truncate">
-                        {pixelSkin.paletteName} · {pixelSkin.borderLabel}
+                        {pixelSkin.paletteName} · {pixelSkin.borderLabel} · {pixelSkin.shapeLabel}
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
@@ -501,6 +577,35 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
                     })}
                   </div>
 
+                  {/* 6 Card Shapes */}
+                  <div className="space-y-1">
+                    <div className="text-[10px] font-mono uppercase tracking-wider text-neutral-600 dark:text-zinc-400">
+                      Card Shape
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {PIXEL_CARD_SHAPES.map((s) => {
+                        const active = pixelSkin.cardShape === s.id;
+                        return (
+                          <button
+                            key={s.id}
+                            type="button"
+                            onClick={() => {
+                              setPixelCardShape(s.id);
+                              window.dispatchEvent(new CustomEvent("akasha:agent-activity"));
+                            }}
+                            className={`py-1 px-2 rounded-[4px] font-pixel text-[11px] font-bold border-2 cursor-pointer truncate ${
+                              active
+                                ? "bg-[#0f766e] text-white dark:bg-[#00f5d4] dark:text-[#08080a] border-[#18181b] dark:border-[#00f5d4]"
+                                : "bg-[#e5e4da] dark:bg-[#08080a] border-[#18181b]/40 dark:border-white/20 text-[#111114] dark:text-zinc-300"
+                            }`}
+                          >
+                            {s.shortLabel}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
                   {/* 8 Color Palettes */}
                   <div className="grid grid-cols-8 gap-1.5">
                     {PIXEL_SKIN_PALETTES.map((pal) => {
@@ -526,10 +631,11 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
                     })}
                   </div>
                 </div>
+              </div>
 
-                {/* Cursor Color Picker */}
-                <div className="space-y-3 pt-2 border-t border-black/15 dark:border-white/10">
-                  <div className="flex items-center justify-between">
+              {/* Card 2: Cursor Color & Trail Picker */}
+              <div className={cardCls + " space-y-3"}>
+                <div className="flex items-center justify-between">
                     <span className="text-xs font-bold">Cursor Color Picker</span>
                     <button
                       type="button"
@@ -655,8 +761,26 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
                 </div>
               </div>
 
-              {/* COL 2 (4 cols): 8-Bit 4-Frame Character Selector */}
-              <div className={cardCls + " xl:col-span-4 flex flex-col justify-between gap-3 overflow-y-auto custom-scrollbar"}>
+            <div className="xl:col-span-5">
+              <ThemeLivePreview
+                theme={theme}
+                themePreference={themePreference}
+                isPixelWhite={isPixelWhite}
+                pixelSkin={pixelSkin}
+                cursorTrail={cursorTrail}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* ============================================================
+            TAB 3: STANDALONE 8-BIT CHARACTER & SQUAD PATHS + LIVE STAGE PREVIEW
+           ============================================================ */}
+        {activeTab === "character" && (
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+            <div className="xl:col-span-7 space-y-4">
+              {/* Card 1: 8-Bit 4-Frame Character Selector */}
+              <div className={cardCls + " flex flex-col justify-between gap-3"}>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
@@ -831,8 +955,8 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
                 </div>
               </div>
 
-              {/* COL 3 (4 cols): 6 Movement Ways Selector */}
-              <div className={cardCls + " xl:col-span-4 flex flex-col gap-2.5 overflow-y-auto custom-scrollbar"}>
+              {/* Card 2: 6 Movement Ways Selector */}
+              <div className={cardCls + " flex flex-col gap-2.5"}>
                 <div>
                   <h2 className="text-xs font-bold">Movement Way (Linear Gradient Path)</h2>
                   <p className="text-[11px] text-neutral-600 dark:text-neutral-400">
@@ -868,16 +992,24 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
                 </div>
               </div>
             </div>
-          </>
+
+            <div className="xl:col-span-5">
+              <CharacterLivePreview
+                pixelBuddy={pixelBuddy}
+                isPixelWhite={isPixelWhite}
+                pixelSkin={pixelSkin}
+              />
+            </div>
+          </div>
         )}
 
         {/* ============================================================
             TAB 2: 2-COLUMN HORIZONTAL MCP AGENT CONNECTION & LIVE TEST
            ============================================================ */}
         {activeTab === "mcp" && (
-          <div className="h-full grid grid-cols-1 xl:grid-cols-12 gap-4">
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
             {/* LEFT (5 cols): Config & Mode */}
-            <div className={cardCls + " xl:col-span-5 flex flex-col gap-4 overflow-y-auto custom-scrollbar"}>
+            <div className={cardCls + " xl:col-span-5 flex flex-col gap-4"}>
               <div className="flex items-center justify-between gap-3 pb-3 border-b border-black/15 dark:border-white/10">
                 <div>
                   <h2 className="text-sm font-bold">MCP Agent Bridge</h2>
@@ -1021,7 +1153,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
             </div>
 
             {/* RIGHT (7 cols): Live Test & 12 Discovered Agent Tools */}
-            <div className={cardCls + " xl:col-span-7 flex flex-col gap-3.5 overflow-y-auto custom-scrollbar"}>
+            <div className={cardCls + " xl:col-span-7 flex flex-col gap-3.5"}>
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-black/15 dark:border-white/10">
                 <div>
                   <h2 className="text-sm font-bold">Live Connection Test & MCP Tools</h2>
@@ -1109,114 +1241,131 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
         )}
 
         {/* ============================================================
-            TAB 3: 2-COLUMN HORIZONTAL USER PROFILE
+            TAB 1: USER PROFILE + LIVE PROFILE PREVIEW
            ============================================================ */}
         {activeTab === "profile" && (
-          <form onSubmit={handleSaveProfile} className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-            <div className={cardCls + " xl:col-span-5 space-y-4"}>
-              <div className="flex items-center gap-3.5 pb-3 border-b border-black/15 dark:border-white/10">
-                <div className="w-12 h-12 rounded-xl bg-[#e4e4de] dark:bg-white/10 border-2 border-[#18181b] dark:border dark:border-white/15 flex items-center justify-center">
-                  <PixelSpritePreview
-                    characterId={userProfile.avatarId}
-                    size={34}
-                    isLightTheme={isPixelWhite}
-                    animated
-                  />
+          <form
+            onSubmit={handleSaveProfile}
+            className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start"
+          >
+            <div className="xl:col-span-7 space-y-4">
+              <div className={cardCls + " space-y-4"}>
+                <div className="flex items-center gap-3.5 pb-3 border-b border-black/15 dark:border-white/10">
+                  <div className="w-12 h-12 rounded-xl bg-[#e4e4de] dark:bg-white/10 border-2 border-[#18181b] dark:border dark:border-white/15 flex items-center justify-center">
+                    <PixelSpritePreview
+                      characterId={userProfile.avatarId}
+                      size={34}
+                      isLightTheme={isPixelWhite}
+                      animated
+                    />
+                  </div>
+                  <div>
+                    <h2 className="text-sm font-bold">{profileName || "Akasha Builder"}</h2>
+                    <p className="text-xs font-mono text-neutral-600 dark:text-neutral-400">
+                      {profileHandle} · {profileRole}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h2 className="text-sm font-bold">{profileName || "Akasha Builder"}</h2>
-                  <p className="text-xs font-mono text-neutral-600 dark:text-neutral-400">
-                    {profileHandle} · {profileRole}
-                  </p>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-mono font-bold uppercase text-neutral-600 dark:text-neutral-400">
+                    Choose 8-Bit Avatar
+                  </label>
+                  <div className="grid grid-cols-5 gap-2">
+                    {PIXEL_CHARACTERS.map((char) => (
+                      <button
+                        key={char.id}
+                        type="button"
+                        onClick={() => updateUserProfile({ avatarId: char.id })}
+                        className={`p-2 rounded-xl border-2 dark:border flex flex-col items-center gap-1 pixel-interactive cursor-pointer ${
+                          userProfile.avatarId === char.id
+                            ? "bg-[#111114] text-white dark:bg-white dark:text-[#08080a] border-[#111114]"
+                            : "bg-[#e4e4de] dark:bg-white/5 border-[#18181b]/50 dark:border-white/15"
+                        }`}
+                      >
+                        <PixelSpritePreview
+                          characterId={char.id}
+                          size={26}
+                          isLightTheme={userProfile.avatarId === char.id ? !isPixelWhite : isPixelWhite}
+                          animated={userProfile.avatarId === char.id}
+                        />
+                        <span className="text-[9px] font-bold truncate w-full text-center">
+                          {char.name}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <label className="text-[10px] font-mono font-bold uppercase text-neutral-600 dark:text-neutral-400">
-                  Choose 8-Bit Avatar
-                </label>
-                <div className="grid grid-cols-5 gap-2">
-                  {PIXEL_CHARACTERS.map((char) => (
-                    <button
-                      key={char.id}
-                      type="button"
-                      onClick={() => updateUserProfile({ avatarId: char.id })}
-                      className={`p-2 rounded-xl border-2 dark:border flex flex-col items-center gap-1 pixel-interactive cursor-pointer ${
-                        userProfile.avatarId === char.id
-                          ? "bg-[#111114] text-white dark:bg-white dark:text-[#08080a] border-[#111114]"
-                          : "bg-[#e4e4de] dark:bg-white/5 border-[#18181b]/50 dark:border-white/15"
-                      }`}
-                    >
-                      <PixelSpritePreview
-                        characterId={char.id}
-                        size={26}
-                        isLightTheme={userProfile.avatarId === char.id ? !isPixelWhite : isPixelWhite}
-                        animated={userProfile.avatarId === char.id}
-                      />
-                      <span className="text-[9px] font-bold truncate w-full text-center">
-                        {char.name}
-                      </span>
-                    </button>
-                  ))}
+              <div className={cardCls + " space-y-3"}>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-mono font-bold uppercase text-neutral-600 dark:text-neutral-400">
+                      Display Name
+                    </label>
+                    <input
+                      type="text"
+                      value={profileName}
+                      onChange={(e) => setProfileName(e.target.value)}
+                      className={inputCls}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-mono font-bold uppercase text-neutral-600 dark:text-neutral-400">
+                      Handle
+                    </label>
+                    <input
+                      type="text"
+                      value={profileHandle}
+                      onChange={(e) => setProfileHandle(e.target.value)}
+                      className={inputCls}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-mono font-bold uppercase text-neutral-600 dark:text-neutral-400">
+                      Role
+                    </label>
+                    <input
+                      type="text"
+                      value={profileRole}
+                      onChange={(e) => setProfileRole(e.target.value)}
+                      className={inputCls}
+                    />
+                  </div>
                 </div>
+
+                <div className="space-y-1">
+                  <label className="text-[10px] font-mono font-bold uppercase text-neutral-600 dark:text-neutral-400">
+                    Bio
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={profileBio}
+                    onChange={(e) => setProfileBio(e.target.value)}
+                    className="w-full p-3 rounded-xl bg-white dark:bg-[#08080a] border-2 border-[#18181b]/50 dark:border dark:border-white/15 text-xs focus:outline-none focus:ring-2 focus:ring-cyan-500/35 resize-none"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-[#111114] text-white dark:bg-white dark:text-[#08080a] pixel-interactive cursor-pointer"
+                >
+                  Save Profile
+                </button>
               </div>
             </div>
 
-            <div className={cardCls + " xl:col-span-7 space-y-3"}>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="space-y-1">
-                  <label className="text-[10px] font-mono font-bold uppercase text-neutral-600 dark:text-neutral-400">
-                    Display Name
-                  </label>
-                  <input
-                    type="text"
-                    value={profileName}
-                    onChange={(e) => setProfileName(e.target.value)}
-                    className={inputCls}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[10px] font-mono font-bold uppercase text-neutral-600 dark:text-neutral-400">
-                    Handle
-                  </label>
-                  <input
-                    type="text"
-                    value={profileHandle}
-                    onChange={(e) => setProfileHandle(e.target.value)}
-                    className={inputCls}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[10px] font-mono font-bold uppercase text-neutral-600 dark:text-neutral-400">
-                    Role
-                  </label>
-                  <input
-                    type="text"
-                    value={profileRole}
-                    onChange={(e) => setProfileRole(e.target.value)}
-                    className={inputCls}
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[10px] font-mono font-bold uppercase text-neutral-600 dark:text-neutral-400">
-                  Bio
-                </label>
-                <textarea
-                  rows={3}
-                  value={profileBio}
-                  onChange={(e) => setProfileBio(e.target.value)}
-                  className="w-full p-3 rounded-xl bg-white dark:bg-[#08080a] border-2 border-[#18181b]/50 dark:border dark:border-white/15 text-xs focus:outline-none focus:ring-2 focus:ring-cyan-500/35 resize-none"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-[#111114] text-white dark:bg-white dark:text-[#08080a] pixel-interactive cursor-pointer"
-              >
-                Save Profile
-              </button>
+            <div className="xl:col-span-5">
+              <ProfileLivePreview
+                displayName={profileName}
+                handle={profileHandle}
+                role={profileRole}
+                bio={profileBio}
+                avatarId={userProfile.avatarId}
+                isPixelWhite={isPixelWhite}
+                pixelSkin={pixelSkin}
+              />
             </div>
           </form>
         )}
@@ -1295,7 +1444,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
             </div>
           </div>
         )}
-      </div>
+      </main>
 
       {/* Confirmation Dialogs */}
       <ConfirmModal

@@ -27,6 +27,7 @@ const InitiationWizard = lazy(() => import("../project/InitiationWizard"));
 
 import {
     Database,
+    Dices,
     Hammer,
     Layout,
     LayoutDashboard,
@@ -83,10 +84,10 @@ const WORKSPACE_TABS: HorizontalNavTab[] = [
 
 const PixelWorkspaceShell: React.FC = () => {
     const { project, projects, activePage, loading, terminalOpen, builderActive, pageHistory } = useProjectStore();
-    const { isPixelWhite } = useTheme();
+    const { isPixelWhite, pixelSkin, randomizePixelSkin } = useTheme();
     const { userProfile, mcpStatus } = useSettings();
     const [showProfileModal, setShowProfileModal] = useState(false);
-    const [settingsTab, setSettingsTab] = useState<SettingsTab>("appearance");
+    const [settingsTab, setSettingsTab] = useState<SettingsTab>("profile");
 
     const canGoBack = pageHistory && pageHistory.length > 0;
 
@@ -226,7 +227,20 @@ const PixelWorkspaceShell: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => {
-                                setSettingsTab("appearance");
+                                randomizePixelSkin();
+                                window.dispatchEvent(new CustomEvent("akasha:agent-activity"));
+                            }}
+                            style={{ borderColor: pixelSkin.accent }}
+                            className="pixel-interactive p-1.5 rounded-[4px] bg-[#f4f3eb] dark:bg-[#14141c] border-2 text-[#111114] dark:text-white cursor-pointer"
+                            title={`Roll Random 8-Bit Theme (${pixelSkin.paletteName} · ${pixelSkin.borderLabel} · ${pixelSkin.shapeLabel})`}
+                        >
+                            <Dices className="w-3.5 h-3.5" style={{ color: pixelSkin.accent }} />
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setSettingsTab("profile");
                                 setActivePage("settings");
                             }}
                             className={`pixel-interactive p-1.5 rounded-[4px] border-2 cursor-pointer ${
@@ -234,7 +248,7 @@ const PixelWorkspaceShell: React.FC = () => {
                                     ? "bg-[#111114] text-white dark:bg-[#a78bfa] dark:text-[#08080a] border-[#18181b] dark:border-[#a78bfa]"
                                     : "bg-[#f4f3eb] dark:bg-[#14141c] border-[#18181b] dark:border-white/25 text-[#111114] dark:text-zinc-200"
                             }`}
-                            title="Settings & Theme"
+                            title="Settings & Profile"
                         >
                             <Settings className="w-3.5 h-3.5" />
                         </button>

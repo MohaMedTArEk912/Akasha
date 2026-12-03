@@ -11,7 +11,7 @@ interface ProfileModalProps {
   isOpen: boolean;
   onClose: () => void;
   projectCount: number;
-  onOpenSettingsTab?: (tab: 'appearance' | 'mcp' | 'profile') => void;
+  onOpenSettingsTab?: (tab: 'profile' | 'theme' | 'character' | 'mcp' | 'appearance') => void;
 }
 
 export const ProfileModal: React.FC<ProfileModalProps> = ({
@@ -120,11 +120,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               type="button"
               onClick={() => {
                 onClose();
-                onOpenSettingsTab('appearance');
+                onOpenSettingsTab('theme');
               }}
               className="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-[#111114] text-[#f5f5f0] dark:bg-white dark:text-[#08080a] pixel-interactive cursor-pointer shrink-0"
             >
-              Appearance
+              Theme &amp; Cards
             </button>
           )}
         </div>

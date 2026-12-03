@@ -59,7 +59,7 @@ import {
 
 const SettingsPage = lazy(() => import("./SettingsPage"));
 
-type SettingsTabId = "appearance" | "mcp" | "profile" | "project";
+type SettingsTabId = "profile" | "theme" | "character" | "mcp" | "project" | "appearance";
 
 interface ProjectSummary {
   id: string;
@@ -133,7 +133,7 @@ export const DashboardLanding: React.FC = () => {
   const [isImporting, setIsImporting] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
-  const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTabId>("appearance");
+  const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTabId>("profile");
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [faviconTarget, setFaviconTarget] = useState<{
     id: string;
@@ -142,7 +142,7 @@ export const DashboardLanding: React.FC = () => {
   } | null>(null);
   const [isCreating, setIsCreating] = useState(false);
 
-  const openSettingsAt = (tab: SettingsTabId = "appearance") => {
+  const openSettingsAt = (tab: SettingsTabId = "profile") => {
     setSettingsInitialTab(tab);
     setShowSettings(true);
   };
@@ -172,12 +172,12 @@ export const DashboardLanding: React.FC = () => {
   useEffect(() => {
     const handleOpenSettings = (e: Event) => {
       const custom = e as CustomEvent<{ tab?: SettingsTabId }>;
-      openSettingsAt(custom.detail?.tab || "appearance");
+      openSettingsAt(custom.detail?.tab || "profile");
     };
     const handleKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === ",") {
         e.preventDefault();
-        openSettingsAt("appearance");
+        openSettingsAt("profile");
       }
     };
     window.addEventListener("akasha:open-settings", handleOpenSettings);
@@ -541,7 +541,7 @@ export const DashboardLanding: React.FC = () => {
             }}
             style={{ borderColor: pixelSkin.accent }}
             className="p-1.5 rounded-[4px] bg-[#f4f3eb] dark:bg-[#14141c] border-2 text-[#111114] dark:text-white pixel-interactive cursor-pointer"
-            title={`Roll Random 8-Bit Border (${pixelSkin.paletteName} · ${pixelSkin.borderLabel})`}
+            title={`Roll Random 8-Bit Theme (${pixelSkin.paletteName} · ${pixelSkin.borderLabel} · ${pixelSkin.shapeLabel})`}
           >
             <Dices className="w-3.5 h-3.5" style={{ color: pixelSkin.accent }} />
           </button>
@@ -557,9 +557,9 @@ export const DashboardLanding: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => openSettingsAt("appearance")}
+            onClick={() => openSettingsAt("profile")}
             className="p-1.5 rounded-[4px] bg-[#f4f3eb] dark:bg-[#14141c] border-2 border-[#18181b] dark:border-white/25 text-[#111114] dark:text-white pixel-interactive cursor-pointer"
-            title="Settings (Theme, Canvas, MCP)"
+            title="Settings (Profile, Theme, Canvas, MCP)"
           >
             <SettingsIcon className="w-3.5 h-3.5" />
           </button>
@@ -805,7 +805,7 @@ export const DashboardLanding: React.FC = () => {
           <PixelCard
             variant="elevated"
             interactive={false}
-            className="relative z-10 w-full max-w-xl p-6 shadow-2xl animate-pixel-pop !overflow-visible"
+            className="pixel-no-clip relative z-10 w-full max-w-xl p-6 shadow-2xl animate-pixel-pop !overflow-visible"
           >
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
