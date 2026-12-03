@@ -1,0 +1,14 @@
+{
+  "id": "./",
+  "name": "Akasha Studio",
+  "short_name": "Akasha Studio",
+  "description": "Design and preview web pages with Codex using your GitHub repository as context.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#121225",
+  "theme_color": "#121225",
+  "icons": [
+    { "src": "brand/akasha-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "brand/akasha-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

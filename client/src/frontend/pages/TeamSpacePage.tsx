@@ -3,7 +3,7 @@ import { useProjectStore } from "../hooks/useProjectStore";
 import { updateProjectSettings, syncGitHubTasksForCurrentProject } from "../stores/projectStore";
 import { useToast } from "../context/ToastContext";
 import { TeamTask } from "../types/api";
-import { LiquidCard, LiquidPill } from "../components/ui/LiquidGlass";
+import { PixelCard as LiquidCard, PixelButton as LiquidPill } from "../components/ui/PixelUI";
 import { Sparkles, Copy, ExternalLink, RefreshCw } from "lucide-react";
 import GlassSelect from "../components/ui/GlassSelect";
 
@@ -572,7 +572,7 @@ export default function TeamSpacePage() {
                 <div className="fixed inset-0 bg-[#0f111a]/70 backdrop-blur-md z-[100] flex items-center justify-center">
                     <div className="bg-[#161822]/90 border border-indigo-500/20 p-8 rounded-2xl shadow-[0_0_50px_rgba(99,102,241,0.15)] flex flex-col items-center gap-4 max-w-sm text-center">
                         <div className="animate-spin rounded-full h-12 w-12 border-4 border-indigo-500 border-t-transparent"></div>
-                        <h3 className="text-white text-lg font-black tracking-wide uppercase">Akasha AI</h3>
+                        <h3 className="text-white text-lg font-black tracking-wide uppercase">Akasha Studio AI</h3>
                         <p className="text-white/40 text-xs leading-relaxed">
                             {soloMode ? "Generating project milestones and roadmap tasks..." : "Analyzing project features and generating milestone tasks for team members..."}
                         </p>
@@ -1358,7 +1358,7 @@ export default function TeamSpacePage() {
                         {/* Actions */}
                         <div className="flex items-center justify-between pt-1">
                             <span className="text-[10px] text-neutral-500 dark:text-neutral-400">
-                                Commit your change to GitHub and Akasha will auto-mark this task as DONE!
+                                Commit your change to GitHub and Akasha Studio will auto-mark this task as DONE!
                             </span>
                             <div className="flex gap-2">
                                 <LiquidPill

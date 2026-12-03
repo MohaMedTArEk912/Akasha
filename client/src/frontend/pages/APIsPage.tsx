@@ -2,9 +2,7 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import useApi from "../hooks/useApi";
 import { useProjectStore } from "../hooks/useProjectStore";
-import { addApi, refreshCurrentProject } from "../stores/projectStore";
-import { useBackgroundLoading } from "../context/BackgroundLoadingContext";
-import { client } from "../hooks/useHttpApi";
+import { addApi } from "../stores/projectStore";
 import Modal from "../components/ui/Modal";
 import type { ProxyResponse, ApiRequestEntry } from "../types/api";
 const API_PORT = (import.meta as any).env?.VITE_API_PORT || "3001";
@@ -280,40 +278,19 @@ const APIsPage: React.FC = () => {
     };
 
     const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
-    const [isDerivingApis, setIsDerivingApis] = useState(false);
-    const { startTask, completeTask, failTask } = useBackgroundLoading();
 
-    const handleDeriveApis = async () => {
+    const handleDeriveApis = () => {
         if (!project?.id) return;
-        setIsDerivingApis(true);
-        startTask({
-            title: "Agent: REST APIs",
-            step: "Deriving RESTful routes from data models...",
-            progress: 50,
-        });
-        setToast({ message: "Deriving REST endpoints in background...", type: "success" });
-        try {
-            const res = await client.post("/ai/agent/synthesize-step", {
-                projectId: project.id,
-                step: "apis",
-            });
-            if (res.data?.success) {
-                completeTask({
-                    resultSummary: "APIs Ready ✓",
-                    step: "Created route controllers and schemas",
-                });
-                setToast({ message: "REST APIs synthesized successfully!", type: "success" });
-                await refreshCurrentProject();
-            } else {
-                failTask({ error: res.data?.error || "Failed to derive APIs" });
-                setToast({ message: `Error: ${res.data?.error}`, type: "error" });
-            }
-        } catch (err: any) {
-            failTask({ error: err.message });
-            setToast({ message: `Failed: ${err.message}`, type: "error" });
-        } finally {
-            setIsDerivingApis(false);
-        }
+        window.dispatchEvent(
+            new CustomEvent("akasha:open-chat", {
+                detail: {
+                    mode: "mini",
+                    autoSend: true,
+                    context: "api",
+                    prompt: `Derive complete CRUD REST API endpoints for ${project.name} via MCP.`,
+                },
+            })
+        );
     };
 
     // ─── New Feature State ───
@@ -719,7 +696,6 @@ const APIsPage: React.FC = () => {
                 <div style={{ display: "flex", gap: 6, padding: "10px 12px", borderBottom: `1px solid ${shellBorder}`, flexShrink: 0, flexWrap: "wrap" }}>
                     <button
                         onClick={handleDeriveApis}
-                        disabled={isDerivingApis}
                         style={{
                             flex: "1 0 100%",
                             background: "rgba(59, 130, 246, 0.15)",
@@ -730,11 +706,11 @@ const APIsPage: React.FC = () => {
                             fontWeight: 700,
                             fontFamily: "'Space Mono', monospace",
                             padding: "6px 0",
-                            cursor: isDerivingApis ? "wait" : "pointer",
+                            cursor: "pointer",
                             marginBottom: 2
                         }}
                     >
-                        {isDerivingApis ? "DERIVING APIS IN BACKGROUND..." : "AI DERIVE REST APIS"}
+                        DERIVE APIS VIA MCP AGENT
                     </button>
                     <button onClick={() => setImportCurlOpen(true)} style={{ flex: 1, background: shellSurfaceSoft, border: `1px solid ${shellBorderStrong}`, borderRadius: 6, color: "var(--ide-text)", fontSize: 9, fontFamily: "'Space Mono', monospace", padding: "5px 0", cursor: "pointer", minWidth: 70 }}>IMPORT CURL</button>
                     <button onClick={() => setCodeGenOpen(true)} style={{ flex: 1, background: shellSurfaceSoft, border: `1px solid ${shellBorderStrong}`, borderRadius: 6, color: "var(--ide-text)", fontSize: 9, fontFamily: "'Space Mono', monospace", padding: "5px 0", cursor: "pointer", minWidth: 70 }}>GENERATE CODE</button>

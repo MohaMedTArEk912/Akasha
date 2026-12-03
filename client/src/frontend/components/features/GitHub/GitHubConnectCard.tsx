@@ -46,7 +46,7 @@ const GitHubConnectCard: React.FC<GitHubConnectCardProps> = ({ onConnect, onPatC
                     Connect to GitHub
                 </h2>
                 <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed max-w-md mx-auto mb-6 font-mono">
-                    Link your GitHub account to create new repositories, browse existing projects, and manage your code — all synced with Akasha.
+                    Link your GitHub account to create new repositories, browse existing projects, and manage your code — all synced with Akasha Studio.
                 </p>
 
                 {/* Auth Mode Toggle */}

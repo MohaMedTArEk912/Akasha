@@ -1,6 +1,6 @@
-# Akasha Server
+# Akasha Studio Server
 
-The backend API for the Akasha platform, built with **Node.js**, **Express**, and **MongoDB**.
+The backend API for the Akasha Studio platform, built with **Node.js**, **Express**, and **MongoDB**.
 
 ## 🛠️ Tech Stack
 

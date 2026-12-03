@@ -4,7 +4,7 @@ import { useApi } from "../hooks/useApi";
 import { useProjectStore } from "../hooks/useProjectStore";
 import { refreshCurrentProject } from "../stores/projectStore";
 import type { UseCaseSchema } from "../types/api";
-import { LiquidCard, LiquidPill } from "../components/ui/LiquidGlass";
+import { PixelCard as LiquidCard, PixelButton as LiquidPill } from "../components/ui/PixelUI";
 import { useBackgroundLoading } from "../context/BackgroundLoadingContext";
 import { useToast } from "../context/ToastContext";
 import { client } from "../hooks/useHttpApi";
@@ -680,7 +680,7 @@ export default function UseCasesPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search use cases..."
-              className="w-full h-8 pl-8 pr-3 rounded-lg bg-white/90 dark:bg-[#07090f]/80 border border-black/[0.08] dark:border-white/12 text-xs font-semibold text-neutral-950 dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/40 transition-all"
+              className="w-full h-8 pl-8 pr-3 rounded-lg bg-white/90 dark:bg-[#07090f]/80 border border-black/[0.08] dark:border-white/15 text-xs font-semibold text-neutral-950 dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:outline-none focus:ring-1 focus:ring-cyan-500/40 transition-all"
             />
           </div>
 

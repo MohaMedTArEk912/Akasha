@@ -5,6 +5,7 @@
  */
 
 import { api } from "../hooks/useApi";
+import { client } from "../hooks/useHttpApi";
 import { AxiosError } from "axios";
 import { ProjectSchema, BlockSchema, PageSchema, InstallResult, FieldSchema, RelationSchema } from "../types/api";
 import type { UiBuilderGenerateResponse, UiBuilderMode } from "../types/uiBuilder";
@@ -316,6 +317,44 @@ export async function updateProjectSettings(settings: Record<string, unknown>): 
     } finally {
         updateState(() => ({ loading: false }));
     }
+}
+
+/**
+ * Save or clear a project's custom 8-bit / image favicon (empty string reverts to auto name emblem)
+ */
+export async function saveProjectFavicon(projectId: string, favicon: string): Promise<void> {
+    const existing = state.projects.find((p) => p.id === projectId) || (state.project?.id === projectId ? state.project : null);
+    let currentSettings: Record<string, unknown> =
+        ((existing?.settings as unknown) as Record<string, unknown>) || {};
+    let projectName = existing?.name;
+    let projectDesc = existing?.description;
+
+    try {
+        const currentRes = await client.get(`/project/${projectId}`);
+        const data = currentRes.data || {};
+        currentSettings = typeof data.settings === "string" ? JSON.parse(data.settings || "{}") : (data.settings || {});
+        if (typeof data.name === "string") projectName = data.name;
+        if (typeof data.description === "string") projectDesc = data.description;
+    } catch {
+        // fallback to in-memory project if fetch fails
+    }
+
+    const mergedSettings = {
+        ...currentSettings,
+        favicon: favicon.trim(),
+    };
+
+    const res = await client.put(`/project/${projectId}`, {
+        ...(projectName !== undefined && { name: projectName }),
+        ...(projectDesc !== undefined && { description: projectDesc }),
+        settings: mergedSettings,
+    });
+    const updatedProject = res.data;
+
+    updateState((prev) => ({
+        project: prev.project?.id === projectId ? updatedProject : prev.project,
+        projects: prev.projects.map((p) => (p.id === projectId ? { ...p, ...updatedProject } : p)),
+    }));
 }
 
 /**
@@ -1595,7 +1634,22 @@ export function setProject(project: any): void {
 /**
  * Switch the active feature page
  */
-export type FeaturePage = "dashboard" | "idea" | "ui" | "usecases" | "apis" | "database" | "diagrams" | "code" | "git" | "settings" | "team" | "source";
+export type FeaturePage =
+    | "dashboard"
+    | "data"
+    | "design"
+    | "product"
+    | "idea"
+    | "ui"
+    | "usecases"
+    | "apis"
+    | "database"
+    | "diagrams"
+    | "code"
+    | "git"
+    | "settings"
+    | "team"
+    | "source";
 
 export function setActivePage(page: FeaturePage): void {
     const editMode: "visual" | "code" = page === "code" ? "code" : "visual";

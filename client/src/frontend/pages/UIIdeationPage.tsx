@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import axios from "axios";
+import RepositoryCanvas from "./RepositoryCanvas";
 import { useProjectStore } from "../hooks/useProjectStore";
 import { useApi } from "../hooks/useApi";
 import {
@@ -631,6 +632,7 @@ function escapeHtml(str: string): string {
 const UIIdeationPage: React.FC = () => {
   const api = useApi();
   const toast = useToast();
+  const [repositoryOpen, setRepositoryOpen] = useState(false);
   const { project } = useProjectStore();
   const { task: bgTask, startTask, updateTask, completeTask, failTask } = useBackgroundLoading();
 
@@ -1562,6 +1564,7 @@ const UIIdeationPage: React.FC = () => {
     });
   };
 
+  if (repositoryOpen) return <RepositoryCanvas key={project?.id} onBack={() => setRepositoryOpen(false)} />;
   return (
     <div className="ux-sandbox-root" style={{ height: "100%", width: "100%", display: "flex", flexDirection: "column", overflow: "hidden", position: "relative" }}>
       {/* Scoped Styles */}
@@ -2392,6 +2395,7 @@ const UIIdeationPage: React.FC = () => {
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <button className="ux-btn sm" onClick={() => setRepositoryOpen(true)}>Repository canvas</button>
           {/* Save Status Indicator */}
           {saveStatus !== "idle" && !isGeneratingSitemap && !isGeneratingHTML && !isSendingChat && (
             <span style={{

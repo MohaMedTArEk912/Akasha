@@ -93,7 +93,7 @@ function setSessionCookie(res: Response, sid: string): void {
     res.setHeader('Set-Cookie', `gh_session=${encodeURIComponent(sid)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000`);
 }
 
-async function getToken(req: Request): Promise<string | null> {
+export async function getToken(req: Request): Promise<string | null> {
     // 1. Direct token header (from localStorage PAT or stored token)
     const directToken = req.headers['x-github-token'];
     if (typeof directToken === 'string' && directToken.trim()) {
@@ -124,7 +124,7 @@ async function getToken(req: Request): Promise<string | null> {
     return null;
 }
 
-async function githubFetch(endpoint: string, token: string, options: RequestInit = {}): Promise<any> {
+export async function githubFetch(endpoint: string, token: string, options: RequestInit = {}): Promise<any> {
     const url = endpoint.startsWith('http') ? endpoint : `https://api.github.com${endpoint}`;
     const headers: Record<string, string> = {
         'Authorization': `Bearer ${token}`,
@@ -487,7 +487,7 @@ export async function commitFile(req: Request, res: Response): Promise<void> {
         }
 
         const base64Content = Buffer.from(content, 'utf-8').toString('base64');
-        const commitMessage = message || `docs: update ${path} via Akasha AI`;
+        const commitMessage = message || `docs: update ${path} via Akasha Studio AI`;
 
         const payload: Record<string, any> = {
             message: commitMessage,

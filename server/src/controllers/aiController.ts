@@ -38,7 +38,7 @@ interface FeatureQueueItem {
     clarifying_questions?: string[];
 }
 
-const STRUCTURED_CHAT_SYSTEM_PROMPT = `You are Akasha AI.
+const STRUCTURED_CHAT_SYSTEM_PROMPT = `You are Akasha Studio AI.
 Return ONLY valid JSON and nothing else.
 Output schema (all keys are required):
 {
@@ -429,8 +429,8 @@ Map these paths out visually in the **Logic Flows** tab or document them as **Us
         highlights = ['Workflow sequence defined', 'Validation & Error paths included'];
         nextActions = ['Create a Logic Flow', 'Add validation step block', 'Define error handling paths'];
     } else {
-        answer = `### 🔮 Akasha AI Assistant (Local Fallback)
-Hello! I am your Akasha development assistant. 
+        answer = `### 🔮 Akasha Studio AI Assistant (Local Fallback)
+Hello! I am your Akasha Studio development assistant.
 
 I am currently running in **Local Fallback Mode** because the Google Gemini API key configured in \`backend/.env\` is restricted or invalid. However, I can still help you build **${projectName}**!
 
@@ -968,7 +968,7 @@ export async function projectChat(req: Request, res: Response) {
 
         const projectIdea = project.description || 'No idea has been set for this project yet.';
 
-        const systemPrompt = `You are an intelligent AI assistant embedded in a project management IDE called "Akasha". You are helping the user with their project.
+        const systemPrompt = `You are an intelligent AI assistant embedded in a project management IDE called "Akasha Studio". You are helping the user with their project.
 
 PROJECT NAME: ${project.name}
 PROJECT IDEA/DESCRIPTION:
@@ -1101,7 +1101,7 @@ export async function diagramChat(req: Request, res: Response) {
             ? `Current Diagram: ${currentDiagramName}\nContent: ${currentDiagramContent || 'Empty diagram.'}`
             : 'No diagram currently selected.';
 
-        const systemPrompt = `You are an expert software architect and senior technical diagram assistant embedded inside a collaborative visual IDE called "Akasha Visual IDE".
+        const systemPrompt = `You are an expert software architect and senior technical diagram assistant embedded inside a collaborative visual IDE called "Akasha Studio".
 
 You help software engineers create, analyze, improve, and explain technical diagrams using Mermaid syntax.
 Always output valid Mermaid code wrapped in \`\`\`mermaid blocks.
@@ -2948,7 +2948,7 @@ function generateTailoredPageHtml(pageName: string, pageType: string, pageDescri
   <div class="sidebar">
     <div class="brand">
       <div class="brand-icon"><i class="ti ti-layout-grid"></i></div>
-      <span>${escapeHtml(idea?.slice(0, 20) || 'Akasha App')}</span>
+      <span>${escapeHtml(idea?.slice(0, 20) || 'New App')}</span>
     </div>
     <div class="nav">
       <div class="nav-item ${type === 'dashboard' ? 'active' : ''}"><i class="ti ti-dashboard"></i> Dashboard</div>

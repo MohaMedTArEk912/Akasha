@@ -76,3 +76,7 @@ Cargo.lock
 Qwen/
 docs/
 server/.akasha/github-sessions.json
+
+# Runtime generated products
+projects/
+server/projects/

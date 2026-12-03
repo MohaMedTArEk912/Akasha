@@ -11,51 +11,25 @@ import React, { useMemo, useState } from "react";
 import ERDCanvas from "../components/features/DataCanvas/ERDCanvas";
 import JsonSchemaBuilder from "../components/features/DataCanvas/JsonSchemaBuilder";
 import { useProjectStore } from "../hooks/useProjectStore";
-import { refreshCurrentProject } from "../stores/projectStore";
-import { useBackgroundLoading } from "../context/BackgroundLoadingContext";
-import { useToast } from "../context/ToastContext";
-import { client } from "../hooks/useHttpApi";
 
 type DatabaseTab = "schema" | "apiSchema";
 
 const DatabasePage: React.FC = () => {
     const { project } = useProjectStore();
     const [tab, setTab] = useState<DatabaseTab>("schema");
-    const [isSynthesizing, setIsSynthesizing] = useState(false);
-    const toast = useToast();
-    const { startTask, completeTask, failTask } = useBackgroundLoading();
 
-    const handleSynthesizeModels = async () => {
+    const handleSynthesizeModels = () => {
         if (!project?.id) return;
-        setIsSynthesizing(true);
-        startTask({
-            title: "Agent: Data Models",
-            step: "Synthesizing relational models...",
-            progress: 50,
-        });
-        toast.showToast("Synthesizing data models in background...", "info");
-        try {
-            const res = await client.post("/ai/agent/synthesize-step", {
-                projectId: project.id,
-                step: "models",
-            });
-            if (res.data?.success) {
-                completeTask({
-                    resultSummary: "Models Ready ✓",
-                    step: "Created models and relations",
-                });
-                toast.showToast("Data models synthesized successfully!", "success");
-                await refreshCurrentProject();
-            } else {
-                failTask({ error: res.data?.error || "Failed to synthesize models" });
-                toast.showToast(`Error: ${res.data?.error}`, "error");
-            }
-        } catch (err: any) {
-            failTask({ error: err.message });
-            toast.showToast(`Failed: ${err.message}`, "error");
-        } finally {
-            setIsSynthesizing(false);
-        }
+        window.dispatchEvent(
+            new CustomEvent("akasha:open-chat", {
+                detail: {
+                    mode: "mini",
+                    autoSend: true,
+                    context: "database",
+                    prompt: `Design and create core data models and relationships for ${project.name} via MCP.`,
+                },
+            })
+        );
     };
 
     const stats = useMemo(() => {
@@ -100,10 +74,9 @@ const DatabasePage: React.FC = () => {
                     <div className="flex items-center gap-3">
                         <button
                             onClick={handleSynthesizeModels}
-                            disabled={isSynthesizing}
-                            className="px-4 py-2 rounded-xl text-xs font-bold tracking-tight bg-blue-600 hover:bg-blue-500 text-white shadow-sm flex items-center gap-2 cursor-pointer transition-all disabled:opacity-50"
+                            className="pixel-interactive px-4 py-2 rounded-xl text-xs font-bold tracking-tight bg-[#18181b] text-white dark:bg-white dark:text-black shadow-sm flex items-center gap-2 cursor-pointer transition-all"
                         >
-                            <span>{isSynthesizing ? "Synthesizing…" : "AI Synthesize Models"}</span>
+                            <span>Synthesize via MCP Agent</span>
                         </button>
                     </div>
                 </header>

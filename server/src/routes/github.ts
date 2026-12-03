@@ -1,7 +1,10 @@
 import { Router } from 'express';
 import * as ctrl from '../controllers/githubController.js';
 
+import repositoryCanvas from "./repositoryCanvas.js";
+
 const router = Router();
+router.use("/canvas", repositoryCanvas);
 
 // OAuth flow
 router.get('/login', ctrl.login);

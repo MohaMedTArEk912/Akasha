@@ -11,7 +11,7 @@ export const Logo: React.FC<LogoProps> = ({ className = "", size = 24 }) => {
             style={{ fontSize: `${Math.max(12, size * 0.7)}px` }}
             className={`font-black tracking-widest text-[var(--ide-accent)] select-none inline-flex items-center justify-center font-mono ${className}`}
         >
-            AKASHA
+            AKASHA STUDIO
         </span>
     );
 };

@@ -1,9 +1,10 @@
 {
     "name": "akasha-platform",
     "version": "1.0.0",
-    "description": "Web app workspace for the Akasha platform",
+    "description": "Web app workspace for the Akasha Studio platform",
     "main": "server.js",
     "scripts": {
+        "connect:codex": "node server/codex/connect.mjs",
         "start": "cd server && npm start",
         "dev": "cross-env NODE_OPTIONS=\"--no-deprecation\" concurrently \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
         "install:all": "npm install && npm install --prefix server && npm install --prefix client",

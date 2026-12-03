@@ -36,24 +36,62 @@ export async function getWorkspace(req: Request, res: Response) {
             });
         }
 
+        const projectIds = projects.map((p) => p.id);
+        const [models, apis, dbPages, useCases] = projectIds.length
+            ? await Promise.all([
+                  prisma.dataModel.findMany({ where: { projectId: { in: projectIds } } }).catch(() => []),
+                  prisma.apiEndpoint.findMany({ where: { projectId: { in: projectIds } } }).catch(() => []),
+                  prisma.page.findMany({ where: { projectId: { in: projectIds } } }).catch(() => []),
+                  prisma.useCase.findMany({ where: { projectId: { in: projectIds } } }).catch(() => []),
+              ])
+            : [[], [], [], []];
+
+        const countByProject = (rows: any[]) => {
+            const map = new Map<string, number>();
+            for (const r of rows) {
+                if (r?.archived) continue;
+                const pid = String(r?.projectId || '');
+                if (!pid) continue;
+                map.set(pid, (map.get(pid) || 0) + 1);
+            }
+            return map;
+        };
+
+        const modelCounts = countByProject(models);
+        const apiCounts = countByProject(apis);
+        const pageCounts = countByProject(dbPages);
+        const useCaseCounts = countByProject(useCases);
+
         res.json({
             workspace_path: 'Cloud Workspace',
-            projects: projects.map(p => ({
-                id: p.id,
-                name: p.name,
-                description: p.description || '',
-                created_at: p.createdAt.toISOString(),
-                updated_at: p.updatedAt.toISOString(),
-                root_path: p.rootPath || '',
-                version: '1.0.0',
-                settings: safeJsonParse(p.settings, {}),
-                blocks: [],
-                pages: [],
-                apis: [],
-                logic_flows: [],
-                data_models: [],
-                components: []
-            }))
+            projects: projects.map(p => {
+                const parsedSettings = safeJsonParse<Record<string, any>>(p.settings, {});
+                const sandboxPages = Array.isArray(parsedSettings?.sandbox?.pages)
+                    ? parsedSettings.sandbox.pages.filter((sp: any) => !sp?.archived).length
+                    : 0;
+                return {
+                    id: p.id,
+                    name: p.name,
+                    description: p.description || '',
+                    created_at: p.createdAt.toISOString(),
+                    updated_at: p.updatedAt.toISOString(),
+                    root_path: p.rootPath || '',
+                    version: '1.0.0',
+                    settings: parsedSettings,
+                    stats: {
+                        models: modelCounts.get(p.id) || 0,
+                        apis: apiCounts.get(p.id) || 0,
+                        pages: Math.max(pageCounts.get(p.id) || 0, sandboxPages),
+                        useCases: useCaseCounts.get(p.id) || 0,
+                    },
+                    blocks: [],
+                    pages: [],
+                    apis: [],
+                    logic_flows: [],
+                    data_models: [],
+                    components: []
+                };
+            })
         });
     } catch (error) {
         console.error('Error getting workspace:', error);

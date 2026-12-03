@@ -242,8 +242,8 @@ export async function updateProject(req: Request, res: Response) {
     await prisma.project.update({
       where: { id: id as string },
       data: {
-        name,
-        description,
+        ...(name !== undefined && { name }),
+        ...(description !== undefined && { description }),
         ...(settings && { settings: JSON.stringify(settings) }),
       },
     });

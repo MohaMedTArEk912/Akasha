@@ -6,11 +6,10 @@
 import React, { useState, useEffect, useMemo } from "react";
 import useApi from "../hooks/useApi";
 import { useProjectStore } from "../hooks/useProjectStore";
-import { useSettings } from "../context/SettingsContext";
-import { generateStructuredIdea, updateProjectSettings, refreshCurrentProject } from "../stores/projectStore";
+import { updateProjectSettings, refreshCurrentProject } from "../stores/projectStore";
 import { useToast } from "../context/ToastContext";
 import IdeaWorkshop from "./IdeaWorkshop";
-import { LiquidCard, LiquidPill } from "../components/ui/LiquidGlass";
+import { PixelCard as LiquidCard, PixelButton as LiquidPill } from "../components/ui/PixelUI";
 import SpecificationAsideDrawer, { SpecificationSectionKey } from "../components/features/Idea/SpecificationAsideDrawer";
 
 function getGeneratePlanErrorMessage(err: unknown): string {
@@ -31,11 +30,9 @@ function getGeneratePlanErrorMessage(err: unknown): string {
 const IdeaPage: React.FC = () => {
     const api = useApi();
     const { project } = useProjectStore();
-    const { apiKey, model, apiBaseUrl } = useSettings();
     const { error: showToastError } = useToast();
     const [idea, setIdea] = useState("");
     const [activeTab, setActiveTab] = useState<"workspace" | "document">("workspace");
-    const [generatingPlan, setGeneratingPlan] = useState(false);
     const [selectedSection, setSelectedSection] = useState<SpecificationSectionKey | null>(null);
 
     const settings = useMemo(() => {
@@ -125,16 +122,18 @@ const IdeaPage: React.FC = () => {
         }
     }, [ideaDetails]);
 
-    const handleGeneratePlan = async () => {
-        setGeneratingPlan(true);
-        try {
-            await generateStructuredIdea(undefined, apiKey, model, apiBaseUrl);
-        } catch (err) {
-            console.error("Failed to generate structured plan:", err);
-            showToastError(getGeneratePlanErrorMessage(err));
-        } finally {
-            setGeneratingPlan(false);
-        }
+    const handleGeneratePlan = () => {
+        if (!project) return;
+        window.dispatchEvent(
+            new CustomEvent("akasha:open-chat", {
+                detail: {
+                    mode: "mini",
+                    autoSend: true,
+                    context: "idea",
+                    prompt: `Generate a structured architecture plan, data models, APIs, and pages for ${project.name} via MCP.`,
+                },
+            })
+        );
     };
 
     useEffect(() => {
@@ -158,13 +157,20 @@ const IdeaPage: React.FC = () => {
         setActiveTab("document");
         try {
             await api.updateProjectDescription(refinedIdea, project.id);
-            setGeneratingPlan(true);
-            await generateStructuredIdea(refinedIdea, apiKey, model, apiBaseUrl);
-            setGeneratingPlan(false);
+            await refreshCurrentProject(project.id);
+            window.dispatchEvent(
+                new CustomEvent("akasha:open-chat", {
+                    detail: {
+                        mode: "mini",
+                        autoSend: true,
+                        context: "idea",
+                        prompt: `Update the project brief and synthesize initial data models, REST endpoints, and pages for ${project.name}: ${refinedIdea}`,
+                    },
+                })
+            );
         } catch (err) {
-            console.error("Failed to save refined idea or generate plan:", err);
+            console.error("Failed to save refined idea:", err);
             showToastError(getGeneratePlanErrorMessage(err));
-            setGeneratingPlan(false);
         }
     };
 
@@ -248,13 +254,13 @@ const IdeaPage: React.FC = () => {
                                         variant="primary"
                                         size="sm"
                                         onClick={handleGeneratePlan}
-                                        disabled={generatingPlan || !idea}
+                                        disabled={!idea}
                                     >
-                                        {generatingPlan ? "Generating..." : ideaDetails ? "Refresh Plan" : "Generate Plan"}
+                                        {ideaDetails ? "Refresh Plan via MCP" : "Synthesize via MCP"}
                                     </LiquidPill>
                                 </div>
 
-                                {!ideaDetails && !generatingPlan ? (
+                                {!ideaDetails ? (
                                     <LiquidCard variant="glass" className="p-12 text-center">
                                         <span className="text-xs font-bold uppercase tracking-widest text-neutral-500 dark:text-neutral-400 block mb-1">
                                             No Structured Plan Generated
@@ -270,15 +276,6 @@ const IdeaPage: React.FC = () => {
                                         >
                                             Generate Plan Now
                                         </LiquidPill>
-                                    </LiquidCard>
-                                ) : generatingPlan ? (
-                                    <LiquidCard variant="glass" className="p-12 text-center">
-                                        <span className="text-xs font-bold uppercase tracking-widest text-blue-600 dark:text-blue-400 block mb-1">
-                                            Analyzing Architecture...
-                                        </span>
-                                        <p className="text-xs text-neutral-600 dark:text-neutral-400 max-w-sm mx-auto">
-                                            Extracting modules, user flows, and technical stack from project context.
-                                        </p>
                                     </LiquidCard>
                                 ) : (
                                     <div className={`grid gap-5 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${

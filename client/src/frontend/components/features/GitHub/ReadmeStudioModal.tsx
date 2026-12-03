@@ -56,7 +56,7 @@ export const ReadmeStudioModal: React.FC<ReadmeStudioModalProps> = ({
     const [isGenerating, setIsGenerating] = useState(false);
     const [isCommitting, setIsCommitting] = useState(false);
     const [copied, setCopied] = useState(false);
-    const [commitMessage, setCommitMessage] = useState("docs: add comprehensive project README [Akasha AI]");
+    const [commitMessage, setCommitMessage] = useState("docs: add comprehensive project README [Akasha Studio AI]");
     const [commitSuccessUrl, setCommitSuccessUrl] = useState<string | null>(null);
 
     // Initial synthesis on open or preset change
@@ -123,7 +123,7 @@ export const ReadmeStudioModal: React.FC<ReadmeStudioModalProps> = ({
             const res = await api.githubCommitFile(repo.owner.login, repo.name, {
                 path: "README.md",
                 content: readmeContent,
-                message: commitMessage || "docs: add comprehensive project README [Akasha AI]",
+                message: commitMessage || "docs: add comprehensive project README [Akasha Studio AI]",
                 branch: activeBranch,
             });
 

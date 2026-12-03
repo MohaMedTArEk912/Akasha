@@ -1,17 +1,18 @@
 /**
- * Akasha — Main Application - React version
- * 
- * Web-Based Visual Full-Stack IDE
+ * Akasha Studio — Main Application - React version
+ *
+ * Web-Based Visual Full-Stack 8-Bit MCP Studio
  */
 
 import React, { useEffect } from "react";
 import "./index.css";
 
 // Components
-import IDELayout from "./components/layout/IDELayout";
-import DashboardLanding from "./pages/DashboardLanding";
-import ErrorBoundary from './components/ui/ErrorBoundary';
-import FloatingBot from "./components/features/Bot/FloatingBot";
+import PixelWorkspaceShell from "./components/layout/PixelWorkspaceShell";
+import PixelStudioHome from "./pages/PixelStudioHome";
+import ErrorBoundary from "./components/ui/ErrorBoundary";
+import McpAgentDock from "./components/features/McpAgent/McpAgentDock";
+import { PixelCanvasBackground } from "./components/ui/PixelCanvas/PixelCanvasBackground";
 
 // Stores
 import { initWorkspace } from "./stores/projectStore";
@@ -21,7 +22,6 @@ import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 // Context
 import { ToastProvider } from "./context/ToastContext";
 import { ThemeProvider } from "./context/ThemeContext";
-import { DragDropProvider } from "./context/DragDropContext";
 import { SettingsProvider } from "./context/SettingsContext";
 import { BackgroundLoadingProvider } from "./context/BackgroundLoadingContext";
 
@@ -31,12 +31,10 @@ const AppContent: React.FC = () => {
   const { project, isDashboardActive } = useProjectStore();
   useKeyboardShortcuts();
 
-  // Initialize workspace, restore project, and handle library imports
   useEffect(() => {
     const initialize = async () => {
       try {
         await initWorkspace();
-        // Check if page loaded with #addLibrary=<url>
         await handleAddLibraryFromUrlIfPresent();
       } catch (err) {
         console.error("Initialization failed:", err);
@@ -51,16 +49,19 @@ const AppContent: React.FC = () => {
     return () => window.removeEventListener("hashchange", handleHash);
   }, []);
 
-  // Main navigation logic
-  if (isDashboardActive || !project) {
-    return <DashboardLanding />;
-  }
-
   return (
-    <DragDropProvider>
-      <IDELayout />
-      <FloatingBot />
-    </DragDropProvider>
+    <div className="relative h-screen w-screen overflow-hidden">
+      {/* Persistent Pixel Black/White Canvas + Cursor Trail + 8-Bit Squad */}
+      <PixelCanvasBackground />
+
+      {/* Main View Layer */}
+      <div className="relative z-10 h-full w-full">
+        {isDashboardActive || !project ? <PixelStudioHome /> : <PixelWorkspaceShell />}
+      </div>
+
+      {/* Centralized Bottom MCP Agent Chat Dock */}
+      <McpAgentDock />
+    </div>
   );
 };
 

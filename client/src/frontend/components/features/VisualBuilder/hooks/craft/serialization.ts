@@ -1,6 +1,6 @@
 /**
  * Serialization Bridge — bidirectional conversion between
- * Akasha BlockSchema[] and craft.js SerializedNodes.
+ * Akasha Studio BlockSchema[] and craft.js SerializedNodes.
  *
  * Load:  BlockSchema[] → SerializedNodes  (opening a page)
  * Save:  SerializedNodes → BlockSchema[]  (persisting changes)

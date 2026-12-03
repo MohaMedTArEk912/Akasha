@@ -1,9 +1,9 @@
-# Akasha
+# Akasha Studio
 
 <div align="center">
-   <img src="https://raw.githubusercontent.com/MohaMedTArEk912/akasha/main/public/logo.png" alt="Akasha Logo" width="120" />
+   <img src="client/public/brand/akasha-192.png" alt="Akasha Studio logo" width="96" />
 
-   **Akasha is a browser-based AI workspace for designing, organizing, and generating web applications.**
+   **Akasha Studio is a browser-based AI workspace for designing, organizing, and generating web applications.**
 
    [![Version](https://img.shields.io/badge/version-1.0.0-blue.svg?style=for-the-badge)](https://github.com/MohaMedTArEk912/akasha)
    [![Platform](https://img.shields.io/badge/platform-Web-brightgreen.svg?style=for-the-badge)](https://github.com/MohaMedTArEk912/akasha)
@@ -15,7 +15,7 @@
 
 ## Overview
 
-Akasha is a full-stack web app for planning and generating product ideas inside one browser workspace. It combines a visual UI builder, a project ideation flow, API and data-model editors, diagramming, and source-code views so you can move from concept to implementation without switching tools.
+Akasha Studio is a full-stack web app for planning and generating product ideas inside one browser workspace. It combines a visual UI builder, a project ideation flow, API and data-model editors, diagramming, and source-code views so you can move from concept to implementation without switching tools.
 
 The repository is web-first. There is no native desktop runtime here, and the remaining responsive viewport labels such as desktop, tablet, and mobile are design-preview modes inside the app.
 
@@ -112,3 +112,13 @@ MIT. See [LICENSE](LICENSE).
 <div align="center">
    <sub>Made with care by Mohamed Tarek</sub>
 </div>
+
+## Use Codex in UI Design
+
+Open **UI Design → Repository canvas** in your local Akasha Studio installation. Choose **Connect or browse GitHub**, link the repository to your project, then return to the canvas. Akasha Studio reads the default branch's file list and a limited set of design references from the selected repository.
+
+Akasha Studio uses the Codex CLI installed on the computer running its server. Choose **Sign in to Codex** to authorize it with ChatGPT in the browser. Enter a prompt and choose **Build with Codex**. The resulting standalone page opens in the canvas. No model API key or terminal is required for this workflow.
+
+Use **Edit canvas text** to change copy, or edit the HTML, CSS, and JavaScript tabs. **Save file** stores the active file in Akasha Studio. **Run preview** executes the page in an isolated browser frame. **Download project** exports the three source files and a Vite package for running or building outside Akasha Studio. Generated pages are saved per GitHub account, repository, and Akasha Studio project. The GitHub source branch is used as design context and the downloaded files can be committed through your normal Git workflow.
+
+The existing `npm run connect:codex` command is also available for the external MCP workflow with a local checkout.

@@ -12,7 +12,7 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { useSettings } from "../../../context/SettingsContext";
 import { useToast } from "../../../context/ToastContext";
-import { LiquidCard } from "../../ui/LiquidGlass";
+import { PixelCard as LiquidCard } from "../../ui/PixelUI";
 
 export type SpecificationSectionKey =
     | "metadata"

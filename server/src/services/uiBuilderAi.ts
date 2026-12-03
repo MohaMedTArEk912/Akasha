@@ -553,7 +553,7 @@ function buildPrompt(request: UiBuilderGenerateRequest, pages: UiBuilderContextP
         .map((block) => `${block.blockType}:${block.name}`)
         .join(', ');
 
-    return `You are Akasha's UI Builder AI.
+    return `You are Akasha Studio's UI Builder AI.
 Return ONLY valid JSON. No markdown fences. No explanation outside JSON.
 
 Use this exact schema:

@@ -874,7 +874,7 @@ const DiagramsPage: React.FC = () => {
         if (el.customData?.lintError) result.lintErrors.push(el.id);
       }
     });
-    console.log("=== AKASHA GENERATED CODE ENTITIES ===");
+    console.log("=== AKASHA STUDIO GENERATED CODE ENTITIES ===");
     console.log(JSON.stringify(result, null, 2));
     showToast(`Exported ${result.components.length} components, ${result.connections.length} connections`, "success");
   };

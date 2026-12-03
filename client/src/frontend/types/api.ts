@@ -370,6 +370,7 @@ export interface TeamTask {
 export interface ProjectSettings {
     default_locale: string;
     locales: string[];
+    favicon?: string;
     theme?: {
         primary_color?: string;
         secondary_color?: string;
@@ -488,7 +489,7 @@ export interface ProxyResponse {
     error?: boolean;
 }
 
-// ===== Akasha Product Intelligence Types =====
+// ===== Akasha Studio Product Intelligence Types =====
 
 export type NodeType = 'actor' | 'feature' | 'screen' | 'api' | 'database' | 'external_service' | 'decision' | 'process' | 'unknown';
 export type RelationshipType = 'flow' | 'dependency' | 'association';

@@ -64,7 +64,7 @@ export function generateBestReadme(options: GenerateReadmeOptions): string {
         `[![Node.js](https://img.shields.io/badge/Node.js-18+-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)`,
         `[![Branch: ${branch}](https://img.shields.io/badge/Branch-${branch}-6366F1?style=for-the-badge&logo=git&logoColor=white)](https://github.com/${repoFullName}/tree/${branch})`,
         `[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=for-the-badge)](http://makeapullrequest.com)`,
-        `[![Architected with Akasha](https://img.shields.io/badge/Architected%20with-Akasha%20AI-00f2fe?style=for-the-badge&logo=sparkles&logoColor=black)](https://github.com/${repoFullName})`
+        `[![Architected with Akasha Studio](https://img.shields.io/badge/Architected%20with-Akasha%20Studio-00f2fe?style=for-the-badge&logo=sparkles&logoColor=black)](https://github.com/${repoFullName})`
     ].join(" ");
 
     // Pain points
@@ -326,7 +326,7 @@ curl -X GET "${repoUrl.replace("https://github.com", "https://api.github.com")}"
 | **Frontend** | ${techArch?.frontend || "React 18, TypeScript, Tailwind CSS, Lucide Icons, Vite"} |
 | **Backend** | ${techArch?.backend || "Node.js, Express.js, TypeScript"} |
 | **Database & ORM** | ${techArch?.database || "PostgreSQL / SQLite, Prisma ORM"} |
-| **Architecture Engine** | Akasha AI Autonomous Architecture Platform |
+| **Architecture Engine** | Akasha Studio |
 | **DevOps & Tooling** | Git, Docker, ESLint, Prettier |
 
 ---
@@ -411,7 +411,7 @@ Contributions, issues, and feature requests are welcome!
 Distributed under the **MIT License**. See [\`LICENSE\`](LICENSE) for more information.
 
 <div align="center">
-  <sub>Engineered with precision using <a href="https://github.com/${repoFullName}">Akasha AI</a>.</sub>
+  <sub>Engineered with precision using <a href="https://github.com/${repoFullName}">Akasha Studio AI</a>.</sub>
 </div>
 `;
 }
